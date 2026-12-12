@@ -1,0 +1,12 @@
+# Arquivos de jogo gerados pelo Rojo ou salvos pelo Studio
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Cópia dos scripts para colar no Studio. Ficaria desatualizada no repositório.
+INSTALAR.lua
+
+# Chaves e senhas nunca vão para o GitHub
+.env
+*.key
