@@ -19,8 +19,8 @@ Construtor.criarPeca(hub, {
 	Shape = Enum.PartType.Cylinder,
 	Size = Vector3.new(2, 90, 90),
 	CFrame = CFrame.new(centro - Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-	Material = Enum.Material.Slate,
-	Color = Color3.fromRGB(95, 100, 120),
+	Material = Enum.Material.Grass,
+	Color = Color3.fromRGB(112, 180, 94),
 })
 
 local nascer = Instance.new("SpawnLocation")
@@ -28,11 +28,9 @@ nascer.Name = "SpawnHub"
 nascer.Anchored = true
 nascer.Size = Vector3.new(10, 0.4, 10)
 nascer.Position = centro + Vector3.new(0, 0.2, 0)
-nascer.Material = Enum.Material.Neon
-nascer.Color = Color3.fromRGB(255, 230, 120)
+nascer.Transparency = 1 -- a rosa dos ventos marca o ponto de partida
 nascer.Duration = 0
 nascer.Parent = hub
-Construtor.criarPlaca(nascer, "Escolha um mundo", 12)
 
 for i, mundo in ipairs({ "Fisica", "Ritmo", "Escalada" }) do
 	local info = Config.Mundos[mundo]

@@ -7,7 +7,7 @@ Um hub com três portais: **Física Maluca**, **Ritmo** e **Escalada**. O mapa i
 1. Instale o [Roblox Studio](https://create.roblox.com/) e crie um jogo novo com o modelo **Baseplate**.
 2. Abra a **Barra de Comandos** (Command Bar). Se ela não estiver visível, vá na aba **Script** e clique em **Comando**.
 3. Abra `INSTALAR.lua`, copie tudo, cole na Barra de Comandos (a barra na parte de baixo da tela) e aperte **Ctrl+Enter**, ou clique em **Correr**.
-4. A janela **Output** deve mostrar `12 scripts instalados`.
+4. Confira se os 13 scripts da tabela abaixo estão instalados.
 5. Aperte **Play**. O mapa só aparece durante o jogo.
 
 Você pode apagar o `Baseplate` e o `SpawnLocation` que vieram no modelo.
@@ -21,7 +21,7 @@ Crie cada script à mão, com o nome abaixo (sem `.server.lua` e `.client.lua`),
 | ReplicatedStorage | ModuleScript | `Config` |
 | ServerScriptService | ModuleScript | `Progresso`, `Construtor` |
 | ServerScriptService | Script | `Checkpoints`, `Hazards`, `Portais`, `Fase_FisicaMaluca`, `Fase_Ritmo`, `Fase_Escalada` |
-| StarterPlayer > StarterPlayerScripts | LocalScript | `FisicaCliente`, `RitmoCliente`, `AmbienteCliente` |
+| StarterPlayer > StarterPlayerScripts | LocalScript | `FisicaCliente`, `RitmoCliente`, `AmbienteCliente`, `Paisagem` |
 
 ## Colocar música no mundo Ritmo
 
@@ -50,6 +50,8 @@ Tudo fica em `Config`:
 | Ritmo mais fácil | `Ritmo.BPM` menor, ou mais `1` nos padrões |
 | Mais checkpoints na montanha | `Escalada.DegrausPorCheckpoint` menor |
 | Outro clima | cores e hora em `Ambientes` |
+
+O script `Paisagem` desenha a vegetação, as ilhas e os efeitos do mundo que o jogador está visitando. As peças decorativas ficam na pasta local `Workspace.Paisagem` durante a partida e são recriadas ao trocar de mundo.
 
 Para criar uma fase nova de ritmo, copie um bloco de `Ritmo.Fases` e mude os padrões. Peças que você fizer à mão também funcionam: coloque a tag `Kill` em uma e ela mata quem encostar.
 

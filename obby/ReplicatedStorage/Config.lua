@@ -82,13 +82,13 @@ Config.Escalada = {
 
 -- AMBIENTES (luz, cor do ar e música opcional) -----------------------------
 Config.Ambientes = {
-	Hub = { Hora = 14, Brilho = 2, Luz = Color3.fromRGB(130, 130, 140), Ar = Color3.fromRGB(200, 215, 255), Densidade = 0.2, Musica = "" },
-	Fisica = { Hora = 6.5, Brilho = 2, Luz = Color3.fromRGB(120, 130, 170), Ar = Color3.fromRGB(150, 180, 255), Densidade = 0.25, Musica = "" },
+	Hub = { Hora = 15, Brilho = 2.4, Luz = Color3.fromRGB(128, 137, 157), Ar = Color3.fromRGB(184, 221, 255), Densidade = 0.29, Musica = "" },
+	Fisica = { Hora = 8, Brilho = 2.3, Luz = Color3.fromRGB(122, 142, 175), Ar = Color3.fromRGB(179, 199, 255), Densidade = 0.28, Musica = "" },
 	-- A música do mundo Ritmo é Config.Ritmo.MusicaId, não esta.
-	Ritmo = { Hora = 0, Brilho = 1, Luz = Color3.fromRGB(110, 80, 140), Ar = Color3.fromRGB(90, 40, 130), Densidade = 0.3, Musica = "" },
+	Ritmo = { Hora = 0, Brilho = 1.4, Luz = Color3.fromRGB(132, 107, 178), Ar = Color3.fromRGB(153, 109, 220), Densidade = 0.33, Musica = "" },
 	Floresta = { Hora = 10, Brilho = 2.5, Luz = Color3.fromRGB(120, 140, 120), Ar = Color3.fromRGB(190, 225, 200), Densidade = 0.25, Musica = "" },
-	Vulcao = { Hora = 18.2, Brilho = 1.5, Luz = Color3.fromRGB(150, 95, 80), Ar = Color3.fromRGB(230, 110, 60), Densidade = 0.35, Musica = "" },
-	Nuvens = { Hora = 12, Brilho = 3, Luz = Color3.fromRGB(170, 175, 190), Ar = Color3.fromRGB(235, 245, 255), Densidade = 0.25, Musica = "" },
+	Vulcao = { Hora = 17.65, Brilho = 2, Luz = Color3.fromRGB(170, 128, 119), Ar = Color3.fromRGB(245, 141, 93), Densidade = 0.37, Musica = "" },
+	Nuvens = { Hora = 13, Brilho = 2.1, Luz = Color3.fromRGB(145, 157, 181), Ar = Color3.fromRGB(213, 232, 255), Densidade = 0.29, Musica = "" },
 }
 
 return Config

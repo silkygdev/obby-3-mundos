@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local ritmo = Config.Ritmo
@@ -88,6 +89,7 @@ local function aplicar(peca, batida, fracao)
 end
 
 local ultimaBatida
+local duracaoPulso = TweenInfo.new(0.8 * 60 / ritmo.BPM, Enum.EasingStyle.Quad)
 
 RunService.PreSimulation:Connect(function()
 	local dentro = player:GetAttribute("Mundo") == "Ritmo"
@@ -105,6 +107,11 @@ RunService.PreSimulation:Connect(function()
 
 	if batida ~= ultimaBatida then
 		ultimaBatida = batida
+		-- Só as bordas dos cogumelos pulsam. As plataformas mantêm o aviso de salto.
+		for _, borda in ipairs(CollectionService:GetTagged("Pulso")) do
+			borda.Transparency = 0
+			TweenService:Create(borda, duracaoPulso, { Transparency = 0.72 }):Play()
+		end
 		if not temMusica then
 			metronomo.PlaybackSpeed = batida % 2 == 0 and 1.3 or 1
 			metronomo:Play()
