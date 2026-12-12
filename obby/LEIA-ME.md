@@ -63,3 +63,27 @@ Para criar uma fase nova de ritmo, copie um bloco de `Ritmo.Fases` e mude os pad
 - [ ] Giro: a barra leva você junto.
 - [ ] Ritmo: as plataformas piscam e somem na batida. Com dois jogadores de teste, somem juntas.
 - [ ] Escalada: luz e cores mudam ao entrar no vulcão e nas nuvens.
+
+## Programação em Lua no Roblox
+
+O Obby 3 Mundos usa **Luau**, a linguagem de scripts do Roblox, derivada de Lua. Quando a partida começa, os scripts montam o hub e as três fases. Durante o jogo, eles controlam os portais, os checkpoints e as mecânicas de cada mundo.
+
+| Onde fica o código | O que ele faz |
+|---|---|
+| [`ReplicatedStorage/Config.lua`](ReplicatedStorage/Config.lua) | `ModuleScript` compartilhado entre servidor e cliente. Reúne ajustes como gravidade, BPM e distância de queda antes de voltar ao checkpoint. |
+| [`ServerScriptService/`](ServerScriptService/) | Os arquivos `.server.lua` executam no servidor e cuidam da construção das fases, dos portais e dos checkpoints. O módulo `Progresso.lua` acompanha o progresso de cada jogador e usa o `DataStoreService` para salvar entre sessões quando disponível. |
+| [`StarterPlayerScripts/`](StarterPlayerScripts/) | Os arquivos `.client.lua` executam para cada jogador. Cuidam de efeitos de ambiente, ajustes de movimento e da música e das plataformas do mundo Ritmo, sincronizadas pelo relógio do servidor. |
+
+### Exemplo do projeto
+
+No arquivo [`Checkpoints.server.lua`](ServerScriptService/Checkpoints.server.lua), o servidor conecta uma função ao evento que o Roblox dispara quando o personagem aparece ou renasce:
+
+```lua
+player.CharacterAdded:Connect(function(personagem)
+    renasceu(player, personagem)
+end)
+```
+
+A função `renasceu` aguarda o carregamento da `HumanoidRootPart` (a peça central do personagem) e chama `Progresso.voltarAoCheckpoint(player)` para posicionar o jogador no checkpoint.
+
+Para praticar, altere `Config.QuedaMaxima` de `25` para `15` no módulo `Config`. No Roblox Studio, aperte **Play**, chegue a um checkpoint e deixe o personagem cair para observar o retorno mais cedo.
