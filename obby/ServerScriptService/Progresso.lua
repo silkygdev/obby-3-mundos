@@ -1,15 +1,18 @@
 -- Progresso (ModuleScript em ServerScriptService)
--- Guarda em que mundo e checkpoint cada jogador está, teleporta e salva.
+-- Guarda em que mundo e checkpoint cada jogador está, as moedas e os power-ups
+-- comprados. Também teleporta e salva.
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local Progresso = {}
 
-local dados = {} -- [player] = { podeSalvar, mundo, melhor = {}, concluidos = {} }
+-- [player] = { podeSalvar, mundo, melhor = {}, concluidos = {}, moedas, itens = {} }
+local dados = {}
 local checkpoints = {} -- [mundo][indice] = Part
 local totais = {} -- [mundo] = índice do último checkpoint
 
@@ -63,6 +66,10 @@ local function atualizarHud(player)
 		player:SetAttribute("Progresso_" .. mundo, d.melhor[mundo] or 0)
 		player:SetAttribute("Total_" .. mundo, totais[mundo] or 0)
 		player:SetAttribute("Concluido_" .. mundo, d.concluidos[mundo] == true)
+	end
+	player:SetAttribute("Moedas", d.moedas)
+	for _, item in ipairs(Config.Loja.Itens) do
+		player:SetAttribute("Item_" .. item.Id, d.itens[item.Id] or 0)
 	end
 	player:SetAttribute("Mundo", d.mundo)
 
@@ -120,7 +127,12 @@ function Progresso.salvar(player)
 		return
 	end
 	local ok, erro = pcall(function()
-		loja:SetAsync(chave(player), { melhor = d.melhor, concluidos = d.concluidos })
+		loja:SetAsync(chave(player), {
+			melhor = d.melhor,
+			concluidos = d.concluidos,
+			moedas = d.moedas,
+			itens = d.itens,
+		})
 	end)
 	if not ok then
 		warn("[Obby] Não consegui salvar " .. player.Name .. ":", erro)
@@ -134,15 +146,74 @@ local function tocouCheckpoint(player, mundo, indice)
 		return
 	end
 	d.melhor[mundo] = indice
-	if indice == totais[mundo] then
+	local final = indice == totais[mundo]
+	local ganho = Config.Loja.PorCheckpoint
+	if final then
+		ganho += d.concluidos[mundo] and Config.Loja.PorMundoRepetido or Config.Loja.PorMundo
 		d.concluidos[mundo] = true
-		-- O HudCliente monta o texto: (tipo, mundo, índice do checkpoint).
-		aviso:FireClient(player, "Concluido", mundo)
-		task.spawn(Progresso.salvar, player)
-	else
-		aviso:FireClient(player, "Checkpoint", mundo, indice)
 	end
+	if Catalogo.ativo(player, "Dobro") then
+		ganho *= 2
+	end
+	d.moedas += ganho
+	-- O HudCliente monta o texto: (tipo, mundo, índice do checkpoint, moedas).
+	aviso:FireClient(player, final and "Concluido" or "Checkpoint", mundo, indice, ganho)
 	atualizarHud(player)
+	if final then
+		task.spawn(Progresso.salvar, player)
+	end
+end
+
+-- LOJA E POWER-UPS -------------------------------------------------------------
+function Progresso.avisar(player, tipo)
+	aviso:FireClient(player, tipo)
+end
+
+-- Chave do mundo em que o jogador está, ou nil no hub.
+function Progresso.mundoAtual(player)
+	local d = dados[player]
+	return d and d.mundo
+end
+
+-- Devolve se deu certo e o texto que aparece na loja.
+function Progresso.comprar(player, id, preco)
+	local d = dados[player]
+	if not d then
+		return false, "Seu progresso ainda está carregando."
+	elseif (d.itens[id] or 0) >= Config.Loja.MaximoPorItem then
+		return false, "Você já tem o máximo deste power-up."
+	elseif d.moedas < preco then
+		return false, "Faltam " .. (preco - d.moedas) .. " moedas."
+	end
+	d.moedas -= preco
+	d.itens[id] = (d.itens[id] or 0) + 1
+	atualizarHud(player)
+	return true, "Compra feita! Use dentro de um mundo."
+end
+
+-- Tira um power-up do estoque. Devolve false se não houver nenhum.
+function Progresso.gastarItem(player, id)
+	local d = dados[player]
+	if not d or (d.itens[id] or 0) < 1 then
+		return false
+	end
+	d.itens[id] -= 1
+	atualizarHud(player)
+	return true
+end
+
+-- O último trecho de cada mundo não pode ser pulado.
+function Progresso.podePular(player)
+	local d = dados[player]
+	return d ~= nil and d.mundo ~= nil and (d.melhor[d.mundo] or 0) + 1 < totais[d.mundo]
+end
+
+-- Leva ao próximo checkpoint, sem dar moedas por ele.
+function Progresso.pularTrecho(player)
+	local d = dados[player]
+	d.melhor[d.mundo] = (d.melhor[d.mundo] or 0) + 1
+	atualizarHud(player)
+	Progresso.voltarAoCheckpoint(player)
 end
 
 -- Dono da peça, se ela for do personagem atual e vivo de um jogador.
@@ -204,6 +275,8 @@ function Progresso.entrou(player)
 		mundo = nil,
 		melhor = salvo.melhor or {},
 		concluidos = salvo.concluidos or {},
+		moedas = salvo.moedas or Config.Loja.MoedasIniciais,
+		itens = salvo.itens or {},
 	}
 	atualizarHud(player)
 end

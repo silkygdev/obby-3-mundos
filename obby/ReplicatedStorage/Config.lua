@@ -91,4 +91,39 @@ Config.Ambientes = {
 	Nuvens = { Hora = 13, Brilho = 2.1, Luz = Color3.fromRGB(145, 157, 181), Ar = Color3.fromRGB(213, 232, 255), Densidade = 0.29, Musica = "" },
 }
 
+-- LOJA DE POWER-UPS --------------------------------------------------------
+Config.Loja = {
+	MoedasIniciais = 50, -- presente de quem joga pela primeira vez
+	PorCheckpoint = 10,
+	PorMundo = 100, -- bônus ao terminar um mundo pela primeira vez
+	PorMundoRepetido = 40, -- bônus ao terminar de novo
+	MaximoPorItem = 9, -- quantos de cada power-up dá para guardar
+
+	RotacaoHoras = 12, -- de quanto em quanto tempo as ofertas trocam
+	OfertasPorVez = 3,
+	Descontos = { 20, 30, 40, 50 }, -- em %, um é sorteado para cada oferta
+
+	-- Duracao em segundos. Sem Duracao, o efeito não depende do tempo.
+	-- A tecla de cada power-up é a posição dele nesta lista. Não mude os Id:
+	-- é por eles que o jogo salva o que cada jogador comprou.
+	Itens = {
+		{ Id = "Velocidade", Nome = "Velocidade", Icone = "⚡", Preco = 40, Duracao = 30, Forca = 1.4,
+			Cor = Color3.fromRGB(255, 205, 70), Descricao = "Corra 40% mais rápido por 30 segundos." },
+		{ Id = "SuperPulo", Nome = "Super Pulo", Icone = "🚀", Preco = 50, Duracao = 30, Forca = 1.6,
+			Cor = Color3.fromRGB(255, 120, 90), Descricao = "Pule 60% mais alto por 30 segundos." },
+		{ Id = "PuloDuplo", Nome = "Pulo Duplo", Icone = "👟", Preco = 60, Duracao = 45,
+			Cor = Color3.fromRGB(90, 170, 255), Descricao = "Pule mais uma vez no ar, por 45 segundos." },
+		{ Id = "QuedaLenta", Nome = "Queda Lenta", Icone = "🎈", Preco = 45, Duracao = 45, Forca = 14,
+			Cor = Color3.fromRGB(255, 110, 190), Descricao = "Segure o pulo para planar, por 45 segundos." },
+		{ Id = "PassoFirme", Nome = "Passo Firme", Icone = "⚓", Preco = 40, Duracao = 45,
+			Cor = Color3.fromRGB(80, 215, 220), Descricao = "O gelo não escorrega e o vento não empurra, por 45 segundos." },
+		{ Id = "Escudo", Nome = "Escudo", Icone = "🛡", Preco = 35,
+			Cor = Color3.fromRGB(110, 220, 110), Descricao = "Aguenta um toque em lava ou espinho. Não protege de quedas." },
+		{ Id = "Dobro", Nome = "Moedas em Dobro", Icone = "💰", Preco = 80, Duracao = 300,
+			Cor = Color3.fromRGB(243, 183, 84), Descricao = "Ganhe o dobro de moedas por 5 minutos." },
+		{ Id = "PularFase", Nome = "Pular Trecho", Icone = "⏩", Preco = 120,
+			Cor = Color3.fromRGB(170, 120, 255), Descricao = "Vá direto ao próximo checkpoint. Não vale no último trecho." },
+	},
+}
+
 return Config

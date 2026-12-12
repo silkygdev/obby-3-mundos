@@ -7,7 +7,7 @@ Um hub com três portais: **Física Maluca**, **Ritmo** e **Escalada**. O mapa i
 1. Instale o [Roblox Studio](https://create.roblox.com/) e crie um jogo novo com o modelo **Baseplate**.
 2. Abra a **Barra de Comandos** (Command Bar). Se ela não estiver visível, vá na aba **Script** e clique em **Comando**.
 3. Abra `INSTALAR.lua`, copie tudo, cole na Barra de Comandos (a barra na parte de baixo da tela) e aperte **Ctrl+Enter**, ou clique em **Correr**.
-4. Confira se os 14 scripts da tabela abaixo estão instalados.
+4. Confira se os 20 scripts da tabela abaixo estão instalados.
 5. Aperte **Play**. O mapa só aparece durante o jogo.
 
 Você pode apagar o `Baseplate` e o `SpawnLocation` que vieram no modelo.
@@ -18,10 +18,10 @@ Crie cada script à mão, com o nome abaixo (sem `.server.lua` e `.client.lua`),
 
 | Onde criar | Tipo | Nomes |
 |---|---|---|
-| ReplicatedStorage | ModuleScript | `Config` |
-| ServerScriptService | ModuleScript | `Progresso`, `Construtor` |
-| ServerScriptService | Script | `Checkpoints`, `Hazards`, `Portais`, `Fase_FisicaMaluca`, `Fase_Ritmo`, `Fase_Escalada` |
-| StarterPlayer > StarterPlayerScripts | LocalScript | `FisicaCliente`, `RitmoCliente`, `AmbienteCliente`, `Paisagem`, `HudCliente` |
+| ReplicatedStorage | ModuleScript | `Config`, `Catalogo`, `Interface` |
+| ServerScriptService | ModuleScript | `Progresso`, `Construtor`, `Poderes` |
+| ServerScriptService | Script | `Checkpoints`, `Hazards`, `Portais`, `Fase_FisicaMaluca`, `Fase_Ritmo`, `Fase_Escalada`, `Loja` |
+| StarterPlayer > StarterPlayerScripts | LocalScript | `FisicaCliente`, `RitmoCliente`, `AmbienteCliente`, `Paisagem`, `HudCliente`, `LojaCliente`, `PoderesCliente` |
 
 ## Colocar música no mundo Ritmo
 
@@ -32,6 +32,17 @@ Sem música, o jogo usa um som de metrônomo e já dá para jogar. Para trocar, 
 - `AtrasoInicial`: segundos até a primeira batida, se a música tiver introdução.
 
 Prefira uma música que repita sem emenda. Senão, o ritmo dá um salto a cada volta.
+
+## Loja de power-ups
+
+A barraca fica no hub, atrás da praça, do lado oposto aos portais. Clique nela (ou aperte **E** de perto) para abrir o menu.
+
+- **Moedas:** vêm dos checkpoints e de terminar mundos. São salvas junto com o progresso.
+- **Ofertas da vez:** 3 power-ups com desconto, que trocam a cada 12 horas, iguais em todos os servidores.
+- **Sempre disponíveis:** os outros, pelo preço normal.
+- **Usar:** dentro de um mundo, pela barra no pé da tela ou pelas teclas **1** a **8**.
+
+Preços, duração, força, descontos e tempo de troca ficam em `Config.Loja`.
 
 ## Salvar o progresso
 
@@ -73,6 +84,9 @@ Cores, fontes e tamanhos de texto ficam na tabela `Tema`, no começo do `HudClie
 - [ ] HUD no hub: os três mundos aparecem com "Novo", "x de y" ou "Concluído".
 - [ ] HUD num mundo: a barra enche a cada checkpoint e o aviso "Checkpoint!" aparece e some.
 - [ ] Voltar ao hub: funciona pelo botão, pela tecla **H** e pelo **Y** do controle.
+- [ ] Loja: clicar na barraca abre o menu, comprar desconta as moedas e o botão fechar funciona.
+- [ ] Power-ups: cada um faz efeito, mostra o tempo que falta e para na hora certa.
+- [ ] Escudo: aguenta um toque na lava, e o segundo mata.
 - [ ] Celular (no Device Simulator): nada fica embaixo do analógico, do botão de pulo ou da barra do Roblox.
 
 ## Programação em Lua no Roblox

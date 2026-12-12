@@ -315,11 +315,20 @@ for ordem, chave in ipairs(ORDEM_MUNDOS) do
 	estadosMundo[chave] = estado
 end
 
+-- Moedas, para gastar na loja do hub.
+local moedasTexto = texto("Texto", "Pequeno", { FontFace = Tema.FonteForte, TextColor3 = Tema.Atencao })
+local moedas = painel("Frame", "Moedas", {
+	LayoutOrder = 2,
+	Size = UDim2.fromScale(0, 0),
+	AutomaticSize = Enum.AutomaticSize.XY,
+}, { canto(UDim.new(0, 10)), espaco(4, 12), moedasTexto })
+moedas.Parent = topo
+
 -- Alerta do vento (o FisicaCliente escreve o texto).
 local alertaTexto = texto("Texto", "Corpo", { FontFace = Tema.FonteForte })
 local contornoAlerta = contorno(Tema.Atencao)
 local alerta = painel("Frame", "Alerta", {
-	LayoutOrder = 2,
+	LayoutOrder = 3,
 	Size = UDim2.fromScale(0, 0),
 	AutomaticSize = Enum.AutomaticSize.XY,
 	Visible = false,
@@ -328,7 +337,7 @@ alerta.Parent = topo
 
 -- Batida do Ritmo: quatro pontos que acendem no tempo da música.
 local batidas = painel("Frame", "Batidas", {
-	LayoutOrder = 3,
+	LayoutOrder = 4,
 	Size = UDim2.fromScale(0, 0),
 	AutomaticSize = Enum.AutomaticSize.XY,
 	Visible = false,
@@ -505,7 +514,7 @@ local function desenharHub()
 	end
 	nomeMundo.Text = "Obby 3 Mundos"
 	contagem.Text = string.format("%d/%d mundos", concluidos, #ORDEM_MUNDOS)
-	dica.Text = "Entre em um portal para começar."
+	dica.Text = "Entre em um portal, ou visite a loja atrás da praça."
 	contornoCartao.Color = Tema.Trilho
 end
 
@@ -546,6 +555,8 @@ local function desenhar()
 		desenharMundo(mundo, info)
 	end
 	dica.Visible = dica.Text ~= ""
+	local saldo = player:GetAttribute("Moedas") or 0
+	moedasTexto.Text = saldo .. (saldo == 1 and " moeda" or " moedas")
 	ligarAtalho(not noHub)
 	mundoAnterior = mundo
 end
@@ -652,13 +663,18 @@ end)
 
 task.spawn(function()
 	local eventoAviso = ReplicatedStorage:WaitForChild("Aviso")
-	eventoAviso.OnClientEvent:Connect(function(tipo, mundo, indice)
+	eventoAviso.OnClientEvent:Connect(function(tipo, mundo, indice, ganho)
+		if tipo == "Escudo" then
+			mostrarAviso("O escudo salvou você!", "Saia do perigo", Tema.Atencao, 1.6)
+			return
+		end
 		local info = Config.Mundos[mundo]
+		local premio = string.format("+%d moedas", ganho or 0)
 		if tipo == "Concluido" and info then
-			mostrarAviso("Mundo concluído!", info.Nome, info.Cor, 2.8)
+			mostrarAviso("Mundo concluído!", info.Nome .. "  " .. premio, info.Cor, 2.8)
 		elseif tipo == "Checkpoint" then
 			local total = player:GetAttribute("TotalCheckpoints") or 0
-			local sub = (total > 0 and indice) and string.format("%d de %d", indice, total) or nil
+			local sub = (total > 0 and indice) and string.format("%d de %d  %s", indice, total, premio) or premio
 			mostrarAviso("Checkpoint!", sub, Tema.Sucesso, 1.2)
 		end
 	end)

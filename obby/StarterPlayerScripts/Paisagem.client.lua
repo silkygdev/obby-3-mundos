@@ -246,9 +246,19 @@ local function hub(centro, modelo)
 		end
 	end
 
-	-- Deixa abertos os três eixos de visão a partir do ponto de partida.
+	-- Caminho até a loja, do lado oposto aos portais.
+	for i = 1, 3 do
+		local laje = centro * CFrame.new(0, 0.04, 10 + i * 3.15)
+		parte("Laje", laje, Vector3.new(7.8, 0.17, 3), i % 2 == 0 and cor("d4c8aa") or cor("e5d7ba"), material.Sandstone)
+		for _, lado in ipairs({ -1, 1 }) do
+			parte("Guia", laje * CFrame.new(lado * 3.42, 0.1, 0), Vector3.new(0.16, 0.05, 2.78), ouro, material.Neon)
+		end
+	end
+
+	-- Deixa abertos os três eixos de visão a partir do ponto de partida e o
+	-- lugar da loja, atrás da praça.
 	for _, lado in ipairs({ -1, 1 }) do
-		for i, angulo in ipairs({ 20, 62, 88, 124, 156 }) do
+		for i, angulo in ipairs({ 20, 62, 88, 114, 138 }) do
 			local base = radial(centro, lado * angulo, sorte:NextNumber(33, 40), 0)
 			local tom = i == 4 and rosa or verde:Lerp(grama, sorte:NextNumber())
 			arvore(base, sorte:NextNumber(1.05, 1.85), tom)
@@ -256,7 +266,7 @@ local function hub(centro, modelo)
 			canteiro(base * CFrame.new(-2, 0, 3), 1.2, i % 2 == 0 and branco or rosa)
 		end
 		for i = 1, 5 do
-			local base = radial(centro, lado * (39 + i * 24), sorte:NextNumber(15, 23), 0)
+			local base = radial(centro, lado * (41 + i * 19), sorte:NextNumber(15, 23), 0)
 			canteiro(base, sorte:NextNumber(0.6, 1.3), i % 2 == 0 and branco or ouro)
 			oval("Seixo", base * CFrame.new(2, 0.4, 0), Vector3.new(3.5, 2.2, 3.2), pedra)
 		end

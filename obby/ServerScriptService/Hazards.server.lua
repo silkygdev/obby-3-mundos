@@ -3,6 +3,9 @@
 -- peças que você criar à mão: adicione a tag em Propriedades > Tags.
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+
+local Poderes = require(script.Parent:WaitForChild("Poderes"))
 
 local function preparar(peca)
 	if not peca:IsA("BasePart") then
@@ -11,7 +14,11 @@ local function preparar(peca)
 	peca.Touched:Connect(function(outra)
 		local modelo = outra:FindFirstAncestorOfClass("Model")
 		local humanoide = modelo and modelo:FindFirstChildOfClass("Humanoid")
-		if humanoide then
+		if not humanoide or humanoide.Health <= 0 then
+			return
+		end
+		local player = Players:GetPlayerFromCharacter(modelo)
+		if not (player and Poderes.protege(player)) then
 			humanoide.Health = 0
 		end
 	end)
