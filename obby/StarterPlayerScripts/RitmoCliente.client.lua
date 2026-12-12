@@ -112,6 +112,8 @@ RunService.PreSimulation:Connect(function()
 			borda.Transparency = 0
 			TweenService:Create(borda, duracaoPulso, { Transparency = 0.72 }):Play()
 		end
+		-- Atributo local: o HudCliente acende o ponto da batida.
+		player:SetAttribute("Batida", batida)
 		if not temMusica then
 			metronomo.PlaybackSpeed = batida % 2 == 0 and 1.3 or 1
 			metronomo:Play()

@@ -9,10 +9,34 @@ local Progresso = require(script.Parent:WaitForChild("Progresso"))
 
 Players.RespawnTime = 1
 
+-- Jogadores atravessam uns aos outros: ninguém empurra ninguém das plataformas
+-- estreitas. O grupo é criado só aqui, antes de qualquer peça entrar nele.
+local GRUPO_JOGADORES = "Jogadores"
+if not workspace:IsCollisionGroupRegistered(GRUPO_JOGADORES) then
+	workspace:RegisterCollisionGroup(GRUPO_JOGADORES)
+end
+workspace:CollisionGroupSetCollidable(GRUPO_JOGADORES, GRUPO_JOGADORES, false)
+
+local function entrarNoGrupo(parte)
+	if parte:IsA("BasePart") then
+		parte.CollisionGroup = GRUPO_JOGADORES
+	end
+end
+
 local function renasceu(player, personagem)
+	-- Acessórios chegam depois do corpo, por isso também o DescendantAdded.
+	-- A conexão some junto com o personagem quando ele é destruído.
+	for _, parte in ipairs(personagem:GetDescendants()) do
+		entrarNoGrupo(parte)
+	end
+	personagem.DescendantAdded:Connect(entrarNoGrupo)
+
 	if personagem:WaitForChild("HumanoidRootPart", 10) then
 		task.wait(0.1) -- deixa o Roblox terminar de posicionar o personagem
-		Progresso.voltarAoCheckpoint(player)
+		-- Depois de esperar, confere se este ainda é o personagem atual.
+		if player.Character == personagem then
+			Progresso.voltarAoCheckpoint(player)
+		end
 	end
 end
 
