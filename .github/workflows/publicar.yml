@@ -51,7 +51,7 @@ jobs:
         run: |
           for nome in Config Progresso Construtor Checkpoints Hazards Portais \
                       Fase_FisicaMaluca Fase_Ritmo Fase_Escalada \
-                      FisicaCliente RitmoCliente AmbienteCliente; do
+                      FisicaCliente RitmoCliente AmbienteCliente HudCliente; do
             if ! grep -q "<string name=\"Name\">${nome}</string>" jogo.rbxlx; then
               echo "::error::O script ${nome} não entrou no jogo. Nada foi publicado."
               exit 1

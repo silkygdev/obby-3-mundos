@@ -21,13 +21,22 @@ filtro.FilterType = Enum.RaycastFilterType.Exclude
 local noGelo = false
 local deslize = Vector3.zero -- direção e intensidade (0 a 1) do movimento no gelo
 
+local personagemPreparado = nil
+
 local function prepararPersonagem(personagem)
+	-- CharacterAdded e a checagem inicial podem chegar com o mesmo personagem:
+	-- prepara uma vez só, senão ficam duas forças de gravidade nele.
+	if personagem == personagemPreparado then
+		return
+	end
+	personagemPreparado = personagem
 	humanoide, raiz, antiGravidade = nil, nil, nil
 	noGelo = false
 
 	local novoHumanoide = personagem:WaitForChild("Humanoid", 10)
 	local novaRaiz = personagem:WaitForChild("HumanoidRootPart", 10)
-	if not novoHumanoide or not novaRaiz then
+	-- Se o jogador renasceu durante a espera, este personagem já é velho.
+	if not novoHumanoide or not novaRaiz or personagem ~= player.Character then
 		return
 	end
 
@@ -115,22 +124,23 @@ local function atualizarVento(agora, vento, chao, dt)
 		end
 	end
 
-	local texto = nil
+	local texto, tipo = nil, nil
 	if vento ~= 0 then
-		local seta = vento > 0 and ">>>" or "<<<"
+		local seta = vento > 0 and "»»»" or "«««"
 		if rajada then
-			texto = seta .. " VENTO " .. seta
+			texto, tipo = seta .. " VENTO " .. seta, "Rajada"
 		elseif fisica.VentoCalmo - ciclo < 0.7 then
-			texto = "Vem rajada! " .. seta
+			texto, tipo = "Vem rajada! " .. seta, "Aviso"
 		else
-			texto = "Calmaria: pule!"
+			texto, tipo = "Calmaria: pule!", "Calmo"
 		end
 		if rajada then
 			local intensidade = chao and fisica.VentoNoChao or 1
 			raiz.CFrame += Vector3.new(vento * intensidade * dt, 0, 0)
 		end
 	end
-	-- Atributo local: o AmbienteCliente mostra na tela.
+	-- Atributos locais: o HudCliente mostra na tela. O tipo escolhe a cor.
+	player:SetAttribute("AlertaTipo", tipo)
 	player:SetAttribute("Alerta", texto)
 end
 
@@ -139,6 +149,8 @@ RunService.PreSimulation:Connect(function(dt)
 	local vivo = raiz and raiz.Parent and humanoide.Health > 0
 	if not vivo then
 		moverPlataformas(agora, nil)
+		-- Morto ou renascendo: o aviso de vento do corpo antigo sai da tela.
+		player:SetAttribute("Alerta", nil)
 		return
 	end
 

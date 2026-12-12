@@ -40,21 +40,48 @@ function Construtor.criarEnfeite(pai, props)
 	return peca
 end
 
-function Construtor.criarPlaca(peca, texto, altura)
+-- Placa flutuante com o mesmo visual do HUD. cor é opcional: pinta o contorno.
+function Construtor.criarPlaca(peca, texto, altura, cor)
 	local placa = Instance.new("BillboardGui")
-	placa.Size = UDim2.fromScale(14, 3)
+	placa.Name = "Placa"
+	placa.Size = UDim2.fromScale(14, 3) -- em studs: cresce e diminui com a distância
 	placa.StudsOffsetWorldSpace = Vector3.new(0, altura, 0)
 	placa.MaxDistance = 150
+	placa.LightInfluence = 0 -- legível também nos mundos escuros
+
+	local fundo = Instance.new("Frame")
+	fundo.Name = "Fundo"
+	fundo.Size = UDim2.fromScale(1, 1)
+	fundo.BackgroundColor3 = Color3.fromRGB(18, 20, 32)
+	fundo.BackgroundTransparency = 0.15
+	fundo.BorderSizePixel = 0
+	fundo.Parent = placa
+
+	local canto = Instance.new("UICorner")
+	canto.CornerRadius = UDim.new(0.25, 0)
+	canto.Parent = fundo
+
+	local contorno = Instance.new("UIStroke")
+	contorno.Color = cor or Color3.fromRGB(58, 62, 84)
+	contorno.Thickness = 2
+	contorno.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	contorno.Parent = fundo
 
 	local rotulo = Instance.new("TextLabel")
-	rotulo.Size = UDim2.fromScale(1, 1)
+	rotulo.Name = "Texto"
+	rotulo.AnchorPoint = Vector2.new(0.5, 0.5)
+	rotulo.Position = UDim2.fromScale(0.5, 0.5)
+	rotulo.Size = UDim2.fromScale(0.9, 0.7)
 	rotulo.BackgroundTransparency = 1
-	rotulo.Font = Enum.Font.GothamBold
+	rotulo.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
 	rotulo.TextScaled = true
 	rotulo.TextColor3 = Color3.new(1, 1, 1)
-	rotulo.TextStrokeTransparency = 0.3
 	rotulo.Text = texto
-	rotulo.Parent = placa
+	rotulo.Parent = fundo
+
+	local limite = Instance.new("UITextSizeConstraint")
+	limite.MaxTextSize = 64
+	limite.Parent = rotulo
 
 	placa.Parent = peca
 end
@@ -94,7 +121,7 @@ function Construtor.criarPortal(pai, cframe, destino, cor, texto)
 			Color = Color3.fromRGB(60, 60, 70),
 		})
 	end
-	Construtor.criarPlaca(portal, texto, 8)
+	Construtor.criarPlaca(portal, texto, 8, cor)
 	return portal
 end
 

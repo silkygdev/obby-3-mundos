@@ -58,6 +58,12 @@ local function atualizarHud(player)
 	player:SetAttribute("Checkpoint", indice)
 	player:SetAttribute("TotalCheckpoints", d.mundo and totais[d.mundo] or 0)
 	player:SetAttribute("Dica", parte and parte:GetAttribute("Dica") or "")
+	-- Progresso salvo de cada mundo, para os cartões do hub.
+	for mundo in pairs(Config.Mundos) do
+		player:SetAttribute("Progresso_" .. mundo, d.melhor[mundo] or 0)
+		player:SetAttribute("Total_" .. mundo, totais[mundo] or 0)
+		player:SetAttribute("Concluido_" .. mundo, d.concluidos[mundo] == true)
+	end
 	player:SetAttribute("Mundo", d.mundo)
 
 	local placar = player:FindFirstChild("leaderstats")
@@ -130,17 +136,25 @@ local function tocouCheckpoint(player, mundo, indice)
 	d.melhor[mundo] = indice
 	if indice == totais[mundo] then
 		d.concluidos[mundo] = true
-		aviso:FireClient(player, "Você concluiu " .. Config.Mundos[mundo].Nome .. "!")
+		-- O HudCliente monta o texto: (tipo, mundo, índice do checkpoint).
+		aviso:FireClient(player, "Concluido", mundo)
 		task.spawn(Progresso.salvar, player)
 	else
-		aviso:FireClient(player, "Checkpoint!")
+		aviso:FireClient(player, "Checkpoint", mundo, indice)
 	end
 	atualizarHud(player)
 end
 
+-- Dono da peça, se ela for do personagem atual e vivo de um jogador.
+-- Partes de um corpo que já morreu não pegam checkpoint nem entram em portal.
 function Progresso.jogadorDe(parte)
 	local modelo = parte:FindFirstAncestorOfClass("Model")
-	return modelo and Players:GetPlayerFromCharacter(modelo)
+	local player = modelo and Players:GetPlayerFromCharacter(modelo)
+	local humanoide = player and modelo:FindFirstChildOfClass("Humanoid")
+	if humanoide and humanoide.Health > 0 then
+		return player
+	end
+	return nil
 end
 
 function Progresso.registrarCheckpoint(parte, mundo, indice)

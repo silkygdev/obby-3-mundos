@@ -49,7 +49,7 @@ Para publicar sem mudar nada, use **Actions > Publicar no Roblox > Run workflow*
 - **Edite os arquivos do repositório**, não os scripts no Studio. Mudanças feitas só no Studio são apagadas na próxima publicação.
 - **Servidores já abertos continuam na versão antiga.** Reinicie os servidores no painel do criador para atualizar todo mundo.
 - **Algo quebrou?** Volte a uma versão anterior no histórico de versões do jogo, no painel do criador.
-- **Criou um script novo?** Coloque na pasta certa: `.server.lua` roda no servidor, `.client.lua` roda no jogador e `.lua` é um módulo. Se apagar ou renomear um dos 12 scripts atuais, ajuste a lista em `publicar.yml`, que impede a publicação de um jogo incompleto.
+- **Criou um script novo?** Coloque na pasta certa: `.server.lua` roda no servidor, `.client.lua` roda no jogador e `.lua` é um módulo. Se apagar ou renomear um dos 13 scripts atuais, ajuste a lista em `publicar.yml`, que impede a publicação de um jogo incompleto.
 
 ## Testar antes de publicar (opcional)
 

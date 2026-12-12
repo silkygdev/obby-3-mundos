@@ -105,6 +105,8 @@ RunService.PreSimulation:Connect(function()
 
 	if batida ~= ultimaBatida then
 		ultimaBatida = batida
+		-- Atributo local: o HudCliente acende o ponto da batida.
+		player:SetAttribute("Batida", batida)
 		if not temMusica then
 			metronomo.PlaybackSpeed = batida % 2 == 0 and 1.3 or 1
 			metronomo:Play()
