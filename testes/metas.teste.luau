@@ -76,4 +76,16 @@ return {
 		end
 		t.verdade(Metas.sorteador(1)(0, 1) ~= Metas.sorteador(2)(0, 1), "sementes diferentes deveriam variar")
 	end,
+	["ponto perto da barra"] = function(t)
+		t.verdade(Metas.pertoDaBarra(5, 0, 0, 12, 2), "na barra")
+		t.verdade(not Metas.pertoDaBarra(0, 5, 0, 12, 2), "ao lado da barra")
+		t.verdade(Metas.pertoDaBarra(0, 5, math.pi / 2, 12, 2), "barra girada")
+		t.verdade(not Metas.pertoDaBarra(9, 0, 0, 12, 2), "passou da ponta")
+		t.verdade(Metas.pertoDaBarra(-7.5, 0, 0, 12, 2), "na ponta, com tolerância")
+	end,
+	["ângulo da barra pelo relógio"] = function(t)
+		t.perto(Metas.anguloBarra(1, 90, 0), math.pi / 2, 1e-9)
+		t.perto(Metas.anguloBarra(0, 90, 45), math.pi / 4, 1e-9)
+		t.perto(Metas.anguloBarra(5, 90, 0), math.pi / 2, 1e-9, "dá a volta")
+	end,
 }

@@ -84,6 +84,13 @@ end
 
 -- PLATAFORMAS MÓVEIS -----------------------------------------------------------
 local bases = {} -- posição original de cada peça
+-- Na Escalada as peças entram e saem com o carregamento por partes: esquece
+-- as que saíram, para não guardar peça destruída.
+for _, tag in ipairs({ "Gira", "Flutua" }) do
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(peca)
+		bases[peca] = nil
+	end)
+end
 
 local function mover(peca, deslocamento, chao)
 	local base = bases[peca]

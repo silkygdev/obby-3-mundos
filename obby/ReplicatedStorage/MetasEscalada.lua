@@ -115,6 +115,27 @@ function Metas.saltoValido(a, b)
 	return true
 end
 
+-- BARRAS QUE GIRAM -------------------------------------------------------------
+-- Todas giram pelo relógio do servidor (workspace:GetServerTimeNow()), então
+-- servidor e jogadores sabem onde cada barra está a cada instante.
+
+-- Ângulo da barra, em radianos, somado ao giro com que ela foi colocada.
+function Metas.anguloBarra(tempo, velocidadeGraus, faseGraus)
+	return math.rad((tempo * velocidadeGraus + faseGraus) % 360)
+end
+
+-- O ponto (dx, dz), medido a partir do centro da barra, está a até `tolerancia`
+-- dela? `angulo` é o giro total em volta de Y, como em CFrame.Angles(0, angulo, 0),
+-- que leva o eixo X da barra para (cos, -sen).
+function Metas.pertoDaBarra(dx, dz, angulo, comprimento, tolerancia)
+	local ux, uz = math.cos(angulo), -math.sin(angulo)
+	local ao_longo = dx * ux + dz * uz
+	local metade = comprimento / 2
+	local px = ao_longo - math.clamp(ao_longo, -metade, metade)
+	local lado = -dx * uz + dz * ux
+	return px * px + lado * lado <= tolerancia * tolerancia
+end
+
 -- Sorteio com semente, igual no Roblox e nos testes (o Random do Roblox não
 -- existe no Lune). Gerador congruencial de 32 bits.
 function Metas.sorteador(semente)
