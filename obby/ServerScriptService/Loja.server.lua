@@ -2,6 +2,9 @@
 -- Constrói a barraca no hub, atrás da praça, e atende as compras. O menu fica
 -- no LojaCliente. Aqui o preço, o saldo e o estoque são sempre conferidos.
 
+local DataStoreService = game:GetService("DataStoreService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
@@ -9,6 +12,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local Construtor = require(script.Parent:WaitForChild("Construtor"))
 local Poderes = require(script.Parent:WaitForChild("Poderes"))
 local Progresso = require(script.Parent:WaitForChild("Progresso"))
+local Regras = require(script.Parent:WaitForChild("RegrasSabotagem"))
 
 -- BARRACA ----------------------------------------------------------------------
 local MADEIRA = Color3.fromRGB(134, 84, 56)
@@ -167,3 +171,95 @@ criarRemoto("UsarPoder", function(player, id)
 	end
 	return Poderes.usar(player, id)
 end)
+
+-- ROBUX ------------------------------------------------------------------------
+local robux = Config.Loja.Robux
+local MOEDAS_POR_USO = 40 -- usos que não cabem no estoque (máximo 9) viram moedas
+
+local rotacao = {} -- [id] = item, para a entrega da compra
+for _, item in ipairs(Catalogo.doTipo("Rotacao")) do
+	rotacao[item.Id] = item
+end
+
+-- Os dois produtos servem para qualquer item da vitrine: antes de abrir a
+-- compra, guarda qual item o jogador escolheu.
+local pedidos = {} -- [player] = { id, usos }
+Players.PlayerRemoving:Connect(function(player)
+	pedidos[player] = nil
+end)
+
+criarRemoto("PedirCompraRobux", function(player, id, usos)
+	local item = type(id) == "string" and Catalogo.item(id)
+	if not item then
+		return false, "Esse power-up não existe."
+	elseif item.Tipo == "Fixo" then
+		local numero = robux.Passes[id] or 0
+		if numero == 0 then
+			return false, "Ainda não está à venda por Robux."
+		elseif Poderes.temPasse(player, id) then
+			return false, "Você já tem este power-up."
+		end
+		MarketplaceService:PromptGamePassPurchase(player, numero)
+		return true
+	elseif item.Tipo ~= "Rotacao" then
+		return false, "Este é comprado com moedas."
+	elseif usos ~= 1 and usos ~= 3 then
+		return false, "Escolha 1 ou 3 usos."
+	elseif not Catalogo.aVenda(id) then
+		return false, "Este item saiu da vitrine."
+	end
+	local produto = usos == 1 and robux.Produtos.Um or robux.Produtos.Tres
+	if produto == 0 then
+		return false, "Ainda não está à venda por Robux."
+	end
+	pedidos[player] = { id = id, usos = usos }
+	MarketplaceService:PromptProductPurchase(player, produto)
+	return true
+end)
+
+-- Guarda cada compra entregue, para o mesmo recibo nunca entregar duas vezes.
+local temRecibos, recibos = pcall(function()
+	return DataStoreService:GetDataStore("Obby3Mundos_recibos")
+end)
+
+MarketplaceService.ProcessReceipt = function(recibo)
+	local usos = (recibo.ProductId == robux.Produtos.Um and 1) or (recibo.ProductId == robux.Produtos.Tres and 3) or nil
+	local player = Players:GetPlayerByUserId(recibo.PlayerId)
+	if not usos or not player then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local chave = "recibo_" .. recibo.PurchaseId
+	if temRecibos then
+		local ok, jaEntregue = pcall(function()
+			return recibos:GetAsync(chave)
+		end)
+		if not ok then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		elseif jaEntregue then
+			return Enum.ProductPurchaseDecision.PurchaseGranted
+		end
+	end
+
+	local pedido = pedidos[player]
+	pedidos[player] = nil
+	local escolhido = pedido and pedido.usos == usos and pedido.id or nil
+	local tipo, a, b = Regras.entregaDeCompra(escolhido, usos, rotacao)
+	if tipo == "item" then
+		local entrou = Progresso.darItem(player, a, b)
+		if entrou < b then
+			Progresso.darMoedas(player, (b - entrou) * MOEDAS_POR_USO)
+		end
+		Progresso.avisar(player, "Comprou", Catalogo.item(a).Nome, b)
+	else
+		Progresso.darMoedas(player, a)
+		Progresso.avisar(player, "CompraEmMoedas", a)
+	end
+	Progresso.salvar(player)
+
+	if temRecibos then
+		pcall(function()
+			recibos:SetAsync(chave, true)
+		end)
+	end
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
