@@ -1,122 +1,121 @@
 -- Fase_Escalada (Script em ServerScriptService)
--- Constrói o mundo 3: uma montanha com degraus em espiral e três regiões.
+-- Constrói o mundo 3: uma subida de 1 km com 10 marcos, um a cada 100 m.
+-- O desenho vem do TrechosEscalada (só números); aqui ele vira peças.
+-- A base (vale e checkpoint 0) fica sempre carregada; cada marco é um bloco
+-- que carrega por partes, para não pesar no celular.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Metas = require(ReplicatedStorage:WaitForChild("MetasEscalada"))
 local Construtor = require(script.Parent:WaitForChild("Construtor"))
+local Trechos = require(script.Parent:WaitForChild("TrechosEscalada"))
 
 local MUNDO = "Escalada"
 local cfg = Config.Escalada
 local origem = Config.Mundos[MUNDO].Origem -- eixo da montanha
 local mundo = Construtor.criarMundo("Mundo_" .. MUNDO)
+local pasta = Instance.new("Folder")
+pasta.Name = "Escalada_Marcos"
+pasta.Parent = workspace
 
-local totalDegraus = cfg.DegrausPorRegiao * #cfg.Regioes
-local alturaTotal = totalDegraus * cfg.Subida
-local alturaRegiao = cfg.DegrausPorRegiao * cfg.Subida
-local deitado = CFrame.Angles(0, 0, math.rad(90)) -- põe o cilindro em pé
+local subida = Trechos.gerar(cfg, Metas)
 
-local function raioNaAltura(y)
-	local fracao = math.clamp(y / alturaTotal, 0, 1)
-	return cfg.RaioBase + (cfg.RaioTopo - cfg.RaioBase) * fracao
-end
+local material = Enum.Material
+local rgb = Color3.fromRGB
 
-local function regiaoDoDegrau(degrau)
-	return math.clamp(math.ceil(degrau / cfg.DegrausPorRegiao), 1, #cfg.Regioes)
-end
-
-local VISUAL = {
-	Floresta = {
-		Degrau = { Enum.Material.Grass, Color3.fromRGB(145, 201, 80) },
-		Rocha = { Enum.Material.Ground, Color3.fromRGB(110, 90, 65) },
-	},
-	Vulcao = {
-		Degrau = { Enum.Material.Basalt, Color3.fromRGB(128, 116, 134) },
-		Rocha = { Enum.Material.Basalt, Color3.fromRGB(48, 40, 44) },
-	},
-	Nuvens = {
-		Degrau = { Enum.Material.SmoothPlastic, Color3.fromRGB(83, 161, 226) },
-		Rocha = { Enum.Material.Snow, Color3.fromRGB(225, 235, 245) },
-	},
+-- Chão de cada ambiente: { material, cor }.
+local CHAO = {
+	Floresta = { material.Grass, rgb(145, 201, 80) },
+	FlorestaAlta = { material.Grass, rgb(104, 170, 92) },
+	Canion = { material.Sandstone, rgb(204, 142, 96) },
+	Vulcao = { material.Basalt, rgb(128, 116, 134) },
+	Templo = { material.Limestone, rgb(222, 205, 160) },
+	Geleira = { material.Glacier, rgb(190, 228, 245) },
+	Tempestade = { material.Slate, rgb(112, 120, 138) },
+	Nuvens = { material.SmoothPlastic, rgb(232, 240, 255) },
+	Aurora = { material.Glass, rgb(120, 230, 210) },
+	Cume = { material.Marble, rgb(214, 196, 240) },
 }
 
--- MIOLO DA MONTANHA ------------------------------------------------------------
--- Camadas que afinam junto com a espiral, sempre por dentro dos degraus.
-local CAMADA = 12
-for y = -48, alturaTotal - CAMADA, CAMADA do
-	local regiao = math.clamp(math.floor(y / alturaRegiao) + 1, 1, #cfg.Regioes)
-	local ambiente = cfg.Regioes[regiao].Ambiente
-	local rocha = VISUAL[ambiente].Rocha
-	local raio = raioNaAltura(y + CAMADA) - 5
-	local camada = Construtor.criarPeca(mundo, {
-		Name = "Rocha",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(CAMADA, raio * 2, raio * 2),
-		CFrame = CFrame.new(origem + Vector3.new(0, y + CAMADA / 2, 0)) * deitado,
-		Material = rocha[1],
-		Color = rocha[2],
-	})
-	camada:SetAttribute("Ambiente", ambiente)
+-- Aparência de cada tipo de peça que não segue o chão do ambiente.
+local APARENCIA = {
+	Tronco = { material.Wood, rgb(120, 84, 52) },
+	Parede = { material.Rock, rgb(150, 102, 70) },
+	Lava = { material.Neon, rgb(255, 95, 20) },
+	Barra = { material.Neon, rgb(255, 60, 60) },
+	Porta = { material.Neon, rgb(255, 196, 70) },
+	Gelo = { material.Ice, rgb(170, 230, 255) },
+	Viga = { material.Metal, rgb(160, 170, 185) },
+	Trampolim = { material.Neon, rgb(255, 120, 210) },
+	Nuvem = { material.SmoothPlastic, rgb(245, 248, 255) },
+	Cristal = { material.Glass, rgb(150, 255, 235) },
+	Esteira = { material.DiamondPlate, rgb(70, 74, 86) },
+}
+
+-- Peças que só atrapalham ou só marcam uma área: não colidem.
+local SEM_COLISAO = { Zona = true, Barra = true }
+
+local function lugar(p)
+	return CFrame.new(origem + Vector3.new(p.x, p.y, p.z)) * CFrame.Angles(0, p.giro, 0)
 end
 
--- DEGRAUS EM ESPIRAL -----------------------------------------------------------
--- Em cada lugar: -Z aponta para o próximo degrau e -X para fora da montanha.
-local function lugarNaEspiral(angulo, raio, y)
-	local fora = Vector3.new(math.cos(angulo), 0, math.sin(angulo))
-	local adiante = Vector3.new(-math.sin(angulo), 0, math.cos(angulo))
-	local posicao = origem + fora * raio + Vector3.new(0, y, 0)
-	return CFrame.lookAt(posicao, posicao + adiante)
-end
-
-local function criarDegrau(degrau, lugar)
-	local ambiente = cfg.Regioes[regiaoDoDegrau(degrau)].Ambiente
-	local visual = VISUAL[ambiente].Degrau
-	local peca = Construtor.criarPeca(mundo, {
-		Name = "Degrau",
-		Size = Vector3.new(8, 1.5, 8),
-		CFrame = lugar,
-		Material = visual[1],
-		Color = visual[2],
-	})
-
-	if ambiente == "Vulcao" and degrau % 2 == 0 then
-		Construtor.criarPeca(mundo, {
-			Name = "Lava",
-			Size = Vector3.new(3.5, 0.6, 8),
-			CFrame = lugar * CFrame.new(-2.25, 0.8, 0),
-			Material = Enum.Material.Neon,
-			Color = Color3.fromRGB(255, 95, 20),
-		}, "Kill")
-	elseif ambiente == "Nuvens" then
-		peca:SetAttribute("Altura", 1.2)
-		peca:SetAttribute("Periodo", 4)
-		peca:SetAttribute("Fase", (degrau % 4) / 4)
-		CollectionService:AddTag(peca, "Flutua")
+local function aplicarExtras(peca, p)
+	for _, tag in ipairs(p.tags or {}) do
+		CollectionService:AddTag(peca, tag)
+	end
+	for nome, valor in pairs(p.atributos or {}) do
+		peca:SetAttribute(nome, valor)
 	end
 end
 
-local angulo = 0
-local inicio = lugarNaEspiral(angulo, cfg.RaioBase, 0)
-Construtor.criarCheckpoint(mundo, inicio, Vector3.new(16, 1.5, 16), MUNDO, 0, cfg.Regioes[1].Dica)
+local function criarTrelica(pai, p)
+	local trelica = Instance.new("TrussPart")
+	trelica.Name = "Trelica"
+	trelica.Anchored = true
+	trelica.Size = Vector3.new(p.sx, p.sy, p.sz)
+	trelica.CFrame = lugar(p)
+	trelica.Material = material.Metal
+	trelica.Color = rgb(196, 170, 120)
+	trelica.Parent = pai
+	return trelica
+end
 
-local chegada
-for degrau = 1, totalDegraus do
-	local y = degrau * cfg.Subida
-	local raio = raioNaAltura(y)
-	angulo += cfg.Distancia / raio
-	local lugar = lugarNaEspiral(angulo, raio, y)
+local function criarPeca(pai, p, ambiente)
+	if p.tipo == "Trelica" then
+		return criarTrelica(pai, p)
+	end
+	local visual = APARENCIA[p.tipo] or CHAO[ambiente]
+	local peca = Construtor.criarPeca(pai, {
+		Name = p.tipo,
+		Size = Vector3.new(p.sx, p.sy, p.sz),
+		CFrame = lugar(p),
+		Material = visual[1],
+		Color = visual[2],
+	})
+	if p.tipo == "Zona" then
+		peca.Transparency = 1
+		peca.CastShadow = false
+	end
+	if SEM_COLISAO[p.tipo] then
+		peca.CanCollide = false
+		peca.CanQuery = false
+		peca.CanTouch = p.tipo == "Barra" -- o cliente percebe o toque na barra
+	end
+	aplicarExtras(peca, p)
+	if p.tipo == "Esteira" then
+		-- Peça ancorada com velocidade carrega quem pisa: puxa para trás.
+		peca.AssemblyLinearVelocity = -peca.CFrame.LookVector * p.atributos.Velocidade
+	end
+	return peca
+end
 
-	if degrau % cfg.DegrausPorCheckpoint == 0 or degrau == totalDegraus then
-		local final = degrau == totalDegraus
-		local indice = math.ceil(degrau / cfg.DegrausPorCheckpoint)
-		-- A dica já fala do que vem depois deste checkpoint.
-		local regiao = regiaoDoDegrau(math.min(degrau + 1, totalDegraus))
-		local tamanho = final and Vector3.new(16, 1.5, 16) or Vector3.new(10, 1.5, 10)
-		local dica = final and "Você chegou ao topo! Olhe a vista." or cfg.Regioes[regiao].Dica
-		chegada = Construtor.criarCheckpoint(mundo, lugar, tamanho, MUNDO, indice, dica)
-	else
-		criarDegrau(degrau, lugar)
+-- CHECKPOINT 0 E VALE ------------------------------------------------------------
+local indice = 0
+for _, p in ipairs(subida.base) do
+	if p.tipo == "Checkpoint" then
+		Construtor.criarCheckpoint(mundo, lugar(p), Vector3.new(p.sx, p.sy, p.sz), MUNDO, 0, cfg.Marcos[1].Dica)
 	end
 end
 
@@ -125,9 +124,37 @@ Construtor.criarPeca(mundo, {
 	Name = "Vale",
 	Shape = Enum.PartType.Cylinder,
 	Size = Vector3.new(8, 440, 440),
-	CFrame = CFrame.new(origem + Vector3.new(0, -48, 0)) * deitado,
-	Material = Enum.Material.Grass,
-	Color = Color3.fromRGB(79, 146, 92),
+	CFrame = CFrame.new(origem + Vector3.new(0, -48, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+	Material = material.Grass,
+	Color = rgb(79, 146, 92),
 })
 
-Construtor.criarPortal(mundo, chegada.CFrame * CFrame.new(0, 5.75, -6), "Hub", Config.Mundos[MUNDO].Cor, "Voltar ao hub")
+-- OS 10 MARCOS ------------------------------------------------------------------
+local chegada
+for m, marco in ipairs(subida.marcos) do
+	local bloco = Construtor.criarBloco(pasta, "Marco_" .. m)
+	bloco:SetAttribute("Marco", m)
+	bloco:SetAttribute("Ambiente", cfg.Marcos[m].Ambiente)
+	for _, p in ipairs(marco.pecas) do
+		if p.tipo == "Checkpoint" then
+			indice += 1
+			local marcoDaLinha = p.atributos and p.atributos.Marco
+			-- A dica fala do que vem depois deste checkpoint.
+			local dica = cfg.Marcos[m].Dica
+			if marcoDaLinha then
+				dica = cfg.Marcos[m + 1] and cfg.Marcos[m + 1].Dica or "Você chegou a 1 km! Olhe a vista."
+			end
+			local checkpoint = Construtor.criarCheckpoint(bloco, lugar(p), Vector3.new(p.sx, p.sy, p.sz), MUNDO, indice, dica)
+			if marcoDaLinha then
+				checkpoint:SetAttribute("Marco", marcoDaLinha)
+				Construtor.criarPlaca(checkpoint, string.format("%d m", marcoDaLinha * 100), 6)
+			end
+			chegada = checkpoint
+		else
+			criarPeca(bloco, p, cfg.Marcos[m].Ambiente)
+		end
+	end
+end
+
+local ultimoBloco = pasta:FindFirstChild("Marco_" .. #subida.marcos)
+Construtor.criarPortal(ultimoBloco, chegada.CFrame * CFrame.new(0, 5.75, -6), "Hub", Config.Mundos[MUNDO].Cor, "Voltar ao hub")

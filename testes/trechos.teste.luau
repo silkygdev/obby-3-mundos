@@ -220,6 +220,20 @@ return {
 			end
 		end
 	end,
+	["treliça tem tamanho par"] = function(t)
+		local achou = 0
+		for _, marco in gerar(Cfg.Semente).marcos do
+			for _, p in marco.pecas do
+				if p.tipo == "Trelica" then
+					achou += 1
+					t.igual(p.sy % 2, 0, "altura da treliça")
+					t.igual(p.sx % 2, 0)
+					t.igual(p.sz % 2, 0)
+				end
+			end
+		end
+		t.verdade(achou > 0, "nenhuma treliça")
+	end,
 	["atributos que o jogo lê"] = function(t)
 		local exigidos = {
 			Flutua = { "Altura", "Periodo", "Fase" },

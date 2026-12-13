@@ -17,6 +17,17 @@ function Construtor.criarMundo(nome)
 	return modelo
 end
 
+-- Um pedaço grande de um mundo que carrega por partes: chega inteiro ao
+-- aparelho do jogador quando ele está perto e sai da memória quando fica longe.
+-- Usado pelos marcos da Escalada, que juntos têm 1 km de altura.
+function Construtor.criarBloco(pasta, nome)
+	local modelo = Instance.new("Model")
+	modelo.Name = nome
+	modelo.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	modelo.Parent = pasta
+	return modelo
+end
+
 -- props: qualquer propriedade de Part. Anchored já vem ligado.
 function Construtor.criarPeca(pai, props, tag)
 	local peca = Instance.new("Part")

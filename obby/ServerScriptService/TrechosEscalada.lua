@@ -472,7 +472,8 @@ function Trechos.gerar(cfg, Metas, semente)
 				if mec.trelica and alvo - topo(anterior) > 14 + marco.SubidaMaxima then
 					-- Treliça encostada na peça anterior, subindo de 12 a 24.
 					local altura = math.min(24, math.max(12, alvo - topo(anterior) - marco.SubidaMaxima))
-					altura = sortear(12, altura)
+					-- A TrussPart do Roblox só aceita tamanhos pares: altura + 1 par.
+					altura = math.floor(sortear(12, altura) / 2) * 2 + 1
 					local trelica = G.colocar({
 						tipo = "Trelica", mecanica = "Trelica", comprimento = 2, largura = 2,
 						altura = altura + 1,
