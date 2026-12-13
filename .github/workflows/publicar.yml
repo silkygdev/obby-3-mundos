@@ -48,17 +48,7 @@ jobs:
 
       # Publicar substitui o jogo inteiro, então confere antes se está completo.
       - name: Conferir o arquivo
-        run: |
-          for nome in Config Progresso Construtor Checkpoints Hazards Portais \
-                      Fase_FisicaMaluca Fase_Ritmo Fase_Escalada \
-                      FisicaCliente RitmoCliente AmbienteCliente Paisagem \
-                      HudCliente Catalogo Interface Poderes Loja LojaCliente \
-                      PoderesCliente; do
-            if ! grep -q "<string name=\"Name\">${nome}</string>" jogo.rbxlx; then
-              echo "::error::O script ${nome} não entrou no jogo. Nada foi publicado."
-              exit 1
-            fi
-          done
+        run: bash ../.github/scripts/conferir-jogo.sh jogo.rbxlx
 
       - name: Publicar
         env:
