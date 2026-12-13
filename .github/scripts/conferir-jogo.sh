@@ -8,7 +8,7 @@ for nome in Config Progresso Construtor Checkpoints Hazards Portais \
             FisicaCliente RitmoCliente AmbienteCliente Paisagem \
             HudCliente Catalogo Interface Poderes Loja LojaCliente \
             PoderesCliente ConfigEscalada MetasEscalada TrechosEscalada \
-            RegrasSave EscaladaCliente; do
+            RegrasSave EscaladaCliente ConfigLoja RegrasSabotagem; do
   if ! grep -q "<string name=\"Name\">${nome}</string>" "$arquivo"; then
     echo "::error::O script ${nome} não entrou no jogo. Nada foi publicado."
     exit 1

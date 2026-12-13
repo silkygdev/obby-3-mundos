@@ -7,7 +7,7 @@ Um hub com três portais: **Física Maluca**, **Ritmo** e **Escalada**. O mapa i
 1. Instale o [Roblox Studio](https://create.roblox.com/) e crie um jogo novo com o modelo **Baseplate**.
 2. Abra a **Barra de Comandos** (Command Bar). Se ela não estiver visível, vá na aba **Script** e clique em **Comando**.
 3. Abra `INSTALAR.lua`, copie tudo, cole na Barra de Comandos (a barra na parte de baixo da tela) e aperte **Ctrl+Enter**, ou clique em **Correr**.
-4. Confira se os 25 scripts da tabela abaixo estão instalados.
+4. Confira se os 27 scripts da tabela abaixo estão instalados.
 5. Aperte **Play**. O mapa só aparece durante o jogo.
 
 Você pode apagar o `Baseplate` e o `SpawnLocation` que vieram no modelo.
@@ -18,8 +18,8 @@ Crie cada script à mão, com o nome abaixo (sem `.server.lua` e `.client.lua`),
 
 | Onde criar | Tipo | Nomes |
 |---|---|---|
-| ReplicatedStorage | ModuleScript | `Config`, `ConfigEscalada`, `MetasEscalada`, `Catalogo`, `Interface` |
-| ServerScriptService | ModuleScript | `Progresso`, `Construtor`, `Poderes`, `TrechosEscalada`, `RegrasSave` |
+| ReplicatedStorage | ModuleScript | `Config`, `ConfigEscalada`, `ConfigLoja`, `MetasEscalada`, `Catalogo`, `Interface` |
+| ServerScriptService | ModuleScript | `Progresso`, `Construtor`, `Poderes`, `TrechosEscalada`, `RegrasSave`, `RegrasSabotagem` |
 | ServerScriptService | Script | `Checkpoints`, `Hazards`, `Portais`, `Fase_FisicaMaluca`, `Fase_Ritmo`, `Fase_Escalada`, `Loja` |
 | StarterPlayer > StarterPlayerScripts | LocalScript | `FisicaCliente`, `RitmoCliente`, `AmbienteCliente`, `Paisagem`, `HudCliente`, `LojaCliente`, `PoderesCliente`, `EscaladaCliente` |
 
@@ -33,16 +33,48 @@ Sem música, o jogo usa um som de metrônomo e já dá para jogar. Para trocar, 
 
 Prefira uma música que repita sem emenda. Senão, o ritmo dá um salto a cada volta.
 
-## Loja de power-ups
+## Loja de power-ups de sabotagem
 
-A barraca fica no hub, atrás da praça, do lado oposto aos portais. Clique nela (ou aperte **E** de perto) para abrir o menu.
+A barraca fica no hub, atrás da praça, do lado oposto aos portais. Clique nela (ou aperte **E** de perto) para abrir o menu. Os power-ups atrapalham os outros jogadores e só funcionam dentro dos mundos.
 
-- **Moedas:** vêm dos checkpoints e de terminar mundos. São salvas junto com o progresso.
-- **Ofertas da vez:** 3 power-ups com desconto, que trocam a cada 12 horas, iguais em todos os servidores.
-- **Sempre disponíveis:** os outros, pelo preço normal.
-- **Usar:** dentro de um mundo, pela barra no pé da tela ou pelas teclas **1** a **8**.
+| Power-up | Como compra | O que faz |
+|---|---|---|
+| 🌀 Aura | 150 R$, para sempre, espera 60 s | Anel por 15 s: joga longe quem chega perto e bloqueia sabotagens |
+| 💣 Bomba | 99 R$, para sempre, espera 30 s | Explode no jogador à frente e empurra quem estiver em volta |
+| 🏏 Taco de Beisebol | 79 R$, para sempre, espera 8 s | Tacada de perto que lança o outro longe |
+| 🪝 Gancho | 49 R$, para sempre, espera 20 s | Puxa o jogador da frente para trás de você |
+| 🍌 Casca de Banana | 40 moedas, ou 5 R$ / 10 R$ (3 usos) | Fica no chão 30 s; quem pisa escorrega |
+| ❄️ Congelar | 60 moedas, ou Robux | Parado por 2 s |
+| 🔀 Controles Invertidos | 50 moedas, ou Robux | Anda ao contrário por 5 s |
+| 🍅 Tomate | 30 moedas, ou Robux | Tela suja por 4 s |
+| 🪨 Peso | 40 moedas, ou Robux | Pula menos por 8 s |
+| 🛡 Escudo | 40 moedas, sempre à venda | Bloqueia a próxima sabotagem |
 
-Preços, duração, força, descontos e tempo de troca ficam em `Config.Loja`.
+- **Ofertas da vez:** 3 dos 5 itens de banana a peso aparecem, com desconto em moedas, e trocam a cada 12 horas.
+- **Mira:** cada item acerta sozinho o jogador mais próximo à sua frente. Funciona no celular.
+- **Usar:** pela barra no pé da tela ou pelas teclas **1** a **9**.
+
+**Regras da sabotagem:**
+- Quem é atingido fica marcado enquanto o efeito dura e mais 6 s.
+- Se cair numa plataforma de um trecho anterior nesse tempo, o checkpoint vira o daquele trecho.
+- Se cair no vazio ou morrer na lava marcado, volta 1 checkpoint.
+- Quem cai sozinho volta ao checkpoint de sempre.
+- O recorde de metros e os mundos concluídos nunca diminuem.
+- No hub ninguém sabota ninguém, e quem acabou de renascer ou chegar a um checkpoint tem 3 s de proteção.
+
+**Quem tinha os power-ups antigos** (Velocidade, Super Pulo etc.) recebeu o preço cheio deles em moedas, uma vez só.
+
+Preços, esperas, alcances e durações ficam em `ConfigLoja`.
+
+### Vender por Robux
+
+Os números de compra vêm da página do jogo no [Creator Hub](https://create.roblox.com/dashboard/creations), em **Monetização**:
+
+1. Em **Passes**, crie 4 passes: Aura (150 R$), Bomba (99), Taco de Beisebol (79) e Gancho (49).
+2. Em **Produtos de desenvolvedor**, crie 2: "1 uso" (5 R$) e "3 usos" (10 R$). Eles servem para qualquer item da rotação.
+3. Copie o número de cada um para `ConfigLoja`, em `Robux.Passes` e `Robux.Produtos`.
+
+Enquanto um número estiver `0`, o botão de Robux dele não aparece e o resto da loja funciona. No Studio as compras são de teste e não cobram nada.
 
 ## Salvar o progresso
 
@@ -97,15 +129,20 @@ Cores, fontes e tamanhos de texto ficam na tabela `Tema`, no começo do `HudClie
 - [ ] Escalada: a luz muda a cada 100 m e a tela mostra a altura e o recorde.
 - [ ] Escalada: ao chegar a 100 m aparece "Chegou a 100 metros!", com moedas na primeira vez.
 - [ ] Escalada: sair e voltar leva ao último checkpoint, e o recorde continua.
-- [ ] Escalada: "Pular Trecho" logo antes de um marco também conta o marco.
-- [ ] Escalada: encostar na barra que gira mata; com Escudo, não.
+- [ ] Escalada: encostar na barra que gira mata.
 - [ ] Escalada (Device Simulator de celular): voltar a um checkpoint alto não deixa você cair no vazio.
 - [ ] HUD no hub: os três mundos aparecem com "Novo", "x de y" ou "Concluído".
 - [ ] HUD num mundo: a barra enche a cada checkpoint e o aviso "Checkpoint!" aparece e some.
 - [ ] Voltar ao hub: funciona pelo botão, pela tecla **H** e pelo **Y** do controle.
 - [ ] Loja: clicar na barraca abre o menu, comprar desconta as moedas e o botão fechar funciona.
-- [ ] Power-ups: cada um faz efeito, mostra o tempo que falta e para na hora certa.
-- [ ] Escudo: aguenta um toque na lava, e o segundo mata.
+- [ ] Sabotagem (Test > Clients and Servers, 2 jogadores): Taco, Bomba, Gancho e Aura empurram o outro jogador; Congelar, Invertidos, Tomate e Peso fazem efeito e acabam na hora.
+- [ ] Sabotagem: no hub, nada funciona; logo depois de renascer, também não.
+- [ ] Sabotagem: derrubado na Escalada sobre uma plataforma mais baixa, o checkpoint vira o dela e aparece "Voltou ao checkpoint N".
+- [ ] Sabotagem: derrubado no vazio, volta só 1 checkpoint; cair sozinho não muda o checkpoint.
+- [ ] Escudo: bloqueia uma sabotagem e os dois jogadores veem o aviso.
+- [ ] Banana: quem pisa escorrega e ela some.
+- [ ] Loja: os fixos mostram o preço em Robux (ou "Em breve" sem número), a rotação mostra só as 3 ofertas e o Escudo fica sempre.
+- [ ] Robux (com números no `ConfigLoja`): comprar um passe mostra "Seu"; comprar 1 ou 3 usos entrega o item escolhido.
 - [ ] Celular (no Device Simulator): nada fica embaixo do analógico, do botão de pulo ou da barra do Roblox.
 
 ## Programação em Lua no Roblox
