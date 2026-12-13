@@ -16,8 +16,8 @@ return {
 		t.igual(novo.concluidos.Escalada, nil)
 		t.igual(novo.melhor.Fisica, 3)
 		t.igual(novo.concluidos.Fisica, true)
-		t.igual(novo.moedas, 500)
-		t.igual(novo.itens.SuperPulo, 2)
+		t.igual(novo.moedas, 600, "SuperPulo antigo virou 100 moedas")
+		t.igual(novo.itens.SuperPulo, nil)
 		t.igual(novo.versaoEscalada, 2)
 	end,
 	["converter duas vezes dá o mesmo resultado"] = function(t)
@@ -88,5 +88,24 @@ return {
 			versaoEscalada = 2, marcos = { Escalada = 6 }, melhor = { _versaoEscalada = 2, _marcosEscalada = 3 },
 		})
 		t.igual(novo.marcos.Escalada, 6)
+	end,
+	["itens antigos viram moedas uma vez só"] = function(t)
+		local novo = RegrasSave.converter({ moedas = 500, itens = { SuperPulo = 2 } })
+		t.igual(novo.moedas, 600)
+		t.igual(next(novo.itens), nil, "sem itens antigos")
+		t.igual(novo.versaoPoderes, 2)
+		local denovo = RegrasSave.converter(novo)
+		t.igual(denovo.moedas, 600, "não paga duas vezes")
+	end,
+	["servidor antigo que regrava só melhor não paga de novo"] = function(t)
+		local d = RegrasSave.converter({ moedas = 500, itens = { SuperPulo = 2 } })
+		local pacote = RegrasSave.empacotar(d)
+		t.igual(pacote.melhor._versaoPoderes, 2)
+		-- O código antigo salva itens antigos de novo e esquece versaoPoderes.
+		local regravado = { melhor = pacote.melhor, concluidos = {}, moedas = pacote.moedas, itens = { Dobro = 1 } }
+		local novo = RegrasSave.converter(regravado)
+		t.igual(novo.versaoPoderes, 2)
+		t.igual(novo.moedas, 600, "não converte de novo")
+		t.igual(novo.melhor._versaoPoderes, nil)
 	end,
 }

@@ -2,6 +2,9 @@
 -- Regras do salvamento que não dependem do Roblox, para os testes
 -- (lune run testes/rodar) conferirem.
 
+-- No Roblox vem do script; no Lune (testes), do caminho do arquivo.
+local RegrasSabotagem = require(script and script.Parent:WaitForChild("RegrasSabotagem") or "./RegrasSabotagem")
+
 local RegrasSave = {}
 
 -- A Escalada de 1 km substituiu a espiral antiga. Por decisão do dono do jogo,
@@ -23,14 +26,21 @@ end
 -- de mundo nenhum.
 local VERSAO_EM_MELHOR = "_versaoEscalada"
 local MARCOS_EM_MELHOR = "_marcosEscalada"
+local PODERES_EM_MELHOR = "_versaoPoderes"
+
+-- Os power-ups de ajuda viraram de sabotagem: quem tinha os antigos recebe o
+-- preço cheio deles em moedas, uma vez só.
+local VERSAO_PODERES = 2
 
 function RegrasSave.converter(salvo)
 	local novo = copiar(salvo)
 	local melhor = novo.melhor or {}
 	local versaoGuardada = melhor[VERSAO_EM_MELHOR]
 	local marcosGuardados = melhor[MARCOS_EM_MELHOR]
+	local poderesGuardados = melhor[PODERES_EM_MELHOR]
 	melhor[VERSAO_EM_MELHOR] = nil
 	melhor[MARCOS_EM_MELHOR] = nil
+	melhor[PODERES_EM_MELHOR] = nil
 	novo.versaoEscalada = math.max(novo.versaoEscalada or 1, versaoGuardada or 1)
 	if marcosGuardados then
 		novo.marcos = novo.marcos or {}
@@ -45,14 +55,24 @@ function RegrasSave.converter(salvo)
 		end
 		novo.versaoEscalada = VERSAO_ESCALADA
 	end
+	novo.versaoPoderes = math.max(novo.versaoPoderes or 1, poderesGuardados or 1)
+	if novo.versaoPoderes < VERSAO_PODERES then
+		local moedas, restantes = RegrasSabotagem.itensAntigosEmMoedas(novo.itens)
+		if moedas > 0 then
+			novo.moedas = (novo.moedas or 0) + moedas
+		end
+		novo.itens = restantes
+		novo.versaoPoderes = VERSAO_PODERES
+	end
 	return novo
 end
 
 -- O que vai para o DataStore, com as cópias de segurança dentro de `melhor`.
 function RegrasSave.empacotar(d)
-	local melhor = copiar(d.melhor)
+	local melhor = copiar(d.melhor or {})
 	melhor[VERSAO_EM_MELHOR] = d.versaoEscalada
 	melhor[MARCOS_EM_MELHOR] = d.marcos and d.marcos.Escalada
+	melhor[PODERES_EM_MELHOR] = d.versaoPoderes
 	return {
 		melhor = melhor,
 		concluidos = d.concluidos,
@@ -60,6 +80,7 @@ function RegrasSave.empacotar(d)
 		moedas = d.moedas,
 		itens = d.itens,
 		versaoEscalada = d.versaoEscalada,
+		versaoPoderes = d.versaoPoderes,
 	}
 end
 

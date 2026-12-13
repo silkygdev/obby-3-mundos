@@ -148,6 +148,8 @@ end
 criarRemoto("ComprarPoder", function(player, id, precoVisto)
 	if type(id) ~= "string" or not Catalogo.item(id) then
 		return false, "Esse power-up não existe."
+	elseif Catalogo.item(id).Tipo == "Fixo" then
+		return false, "Este é comprado com Robux."
 	elseif Progresso.mundoAtual(player) then
 		return false, "Volte ao hub para comprar."
 	end

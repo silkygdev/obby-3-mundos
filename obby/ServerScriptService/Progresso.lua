@@ -170,7 +170,7 @@ local function alcancouMarco(player, mundo, indice)
 	local d = dados[player]
 	local parte = checkpoints[mundo] and checkpoints[mundo][indice]
 	local marco = parte and parte:GetAttribute("Marco")
-	local recorde, ganho = RegrasSave.premioDeMarco(d.marcos[mundo] or 0, marco, Config.Loja.PorMarco, Catalogo.ativo(player, "Dobro"))
+	local recorde, ganho = RegrasSave.premioDeMarco(d.marcos[mundo] or 0, marco, Config.Loja.PorMarco, false)
 	if recorde == (d.marcos[mundo] or 0) then
 		return nil, 0
 	end
@@ -190,9 +190,6 @@ local function tocouCheckpoint(player, mundo, indice)
 	if final then
 		ganho += d.concluidos[mundo] and Config.Loja.PorMundoRepetido or Config.Loja.PorMundo
 		d.concluidos[mundo] = true
-	end
-	if Catalogo.ativo(player, "Dobro") then
-		ganho *= 2
 	end
 	local marco, premio = alcancouMarco(player, mundo, indice)
 	d.moedas += ganho + premio
@@ -222,11 +219,13 @@ function Progresso.mundoAtual(player)
 	return d and d.mundo
 end
 
--- Devolve se deu certo e o texto que aparece na loja.
+-- Devolve se deu certo e o texto que aparece na loja. Só compras por moedas.
 function Progresso.comprar(player, id, preco)
 	local d = dados[player]
 	if not d then
 		return false, "Seu progresso ainda está carregando."
+	elseif not Catalogo.aVenda(id) or not preco then
+		return false, "Este item não está à venda agora."
 	elseif (d.itens[id] or 0) >= Config.Loja.MaximoPorItem then
 		return false, "Você já tem o máximo deste power-up."
 	elseif d.moedas < preco then
@@ -236,6 +235,29 @@ function Progresso.comprar(player, id, preco)
 	d.itens[id] = (d.itens[id] or 0) + 1
 	atualizarHud(player)
 	return true, "Compra feita! Use dentro de um mundo."
+end
+
+-- Põe usos no estoque (compra por Robux). Devolve quantos couberam.
+function Progresso.darItem(player, id, usos)
+	local d = dados[player]
+	if not d then
+		return 0
+	end
+	local cabe = math.max(Config.Loja.MaximoPorItem - (d.itens[id] or 0), 0)
+	local entra = math.min(usos, cabe)
+	d.itens[id] = (d.itens[id] or 0) + entra
+	atualizarHud(player)
+	return entra
+end
+
+function Progresso.darMoedas(player, valor)
+	local d = dados[player]
+	if not d then
+		return false
+	end
+	d.moedas += valor
+	atualizarHud(player)
+	return true
 end
 
 -- Tira um power-up do estoque. Devolve false se não houver nenhum.
@@ -249,26 +271,30 @@ function Progresso.gastarItem(player, id)
 	return true
 end
 
--- O último trecho de cada mundo não pode ser pulado.
-function Progresso.podePular(player)
+-- Índice do checkpoint em que o jogador está no mundo atual, ou nil no hub.
+function Progresso.checkpointAtual(player)
 	local d = dados[player]
-	return d ~= nil and d.mundo ~= nil and (d.melhor[d.mundo] or 0) + 1 < totais[d.mundo]
+	if not d or not d.mundo then
+		return nil
+	end
+	return d.melhor[d.mundo] or 0
 end
 
--- Leva ao próximo checkpoint, sem dar moedas por ele.
-function Progresso.pularTrecho(player)
+-- Sabotagem: baixa o checkpoint do mundo atual. Nunca sobe e não mexe no
+-- recorde de metros nem nos mundos concluídos.
+function Progresso.penalizar(player, novoIndice)
 	local d = dados[player]
-	local mundo = d.mundo
-	d.melhor[mundo] = (d.melhor[mundo] or 0) + 1
-	-- Pular para a linha de um marco também conta o marco.
-	local marco, premio = alcancouMarco(player, mundo, d.melhor[mundo])
-	if marco then
-		d.moedas += premio
-		aviso:FireClient(player, "Marco", mundo, marco, premio)
-		task.spawn(Progresso.salvar, player)
+	if not d or not d.mundo then
+		return
 	end
+	local atual = d.melhor[d.mundo] or 0
+	if novoIndice >= atual then
+		return
+	end
+	d.melhor[d.mundo] = math.max(novoIndice, 0)
 	atualizarHud(player)
-	Progresso.voltarAoCheckpoint(player)
+	aviso:FireClient(player, "Voltou", d.mundo, d.melhor[d.mundo], 0)
+	task.spawn(Progresso.salvar, player)
 end
 
 -- Dono da peça, se ela for do personagem atual e vivo de um jogador.
@@ -333,6 +359,7 @@ function Progresso.entrou(player)
 		concluidos = salvo.concluidos or {},
 		marcos = salvo.marcos or {},
 		versaoEscalada = salvo.versaoEscalada,
+		versaoPoderes = salvo.versaoPoderes,
 		moedas = salvo.moedas or Config.Loja.MoedasIniciais,
 		itens = salvo.itens or {},
 	}
