@@ -40,7 +40,7 @@
 
 ---
 
-### Tarefa 1: Ferramenta de testes (Lune) e conferência automática
+### Task 1 (Tarefa 1): Ferramenta de testes (Lune) e conferência automática
 
 **Arquivos:**
 - Criar: `testes/rodar.luau`, `testes/exemplo.teste.luau` (apagar no fim da tarefa), `.github/scripts/conferir-jogo.sh`, `.github/workflows/testar.yml`
@@ -67,7 +67,7 @@
   - Não publica nada.
 - [ ] **Passo 6:** Commit: `Adiciona testes com Lune e conferência do jogo montado`.
 
-### Tarefa 2: `MetasEscalada`: unidades, pulo e validação de saltos
+### Task 2 (Tarefa 2): `MetasEscalada`: unidades, pulo e validação de saltos
 
 **Arquivos:**
 - Criar: `obby/ReplicatedStorage/MetasEscalada.lua`, `testes/metas.teste.luau`
@@ -107,7 +107,7 @@
 - [ ] **Passo 4:** Rodar de novo. Esperado: todos ok.
 - [ ] **Passo 5:** Commit: `Cria as contas de altura e pulo da Escalada`.
 
-### Tarefa 3: `ConfigEscalada` com os 10 marcos
+### Task 3 (Tarefa 3): `ConfigEscalada` com os 10 marcos
 
 **Arquivos:**
 - Criar: `obby/ReplicatedStorage/ConfigEscalada.lua`, `testes/config.teste.luau`
@@ -157,7 +157,7 @@ As dicas são curtas, no tom das atuais, e descrevem o perigo do marco.
 - [ ] **Passo 4:** Rodar. Esperado: ok.
 - [ ] **Passo 5:** Commit: `Descreve os 10 marcos da Escalada na configuração`.
 
-### Tarefa 4: Gerador `TrechosEscalada`
+### Task 4 (Tarefa 4): Gerador `TrechosEscalada`
 
 **Arquivos:**
 - Criar: `obby/ServerScriptService/TrechosEscalada.lua`, `testes/trechos.teste.luau`
@@ -213,7 +213,7 @@ As dicas são curtas, no tom das atuais, e descrevem o perigo do marco.
 - [ ] **Passo 7:** Rodar. Esperado: todos ok. Imprimir uma vez a quantidade de peças por marco e anotar no commit. A meta é menos de 600 peças com colisão por marco.
 - [ ] **Passo 8:** Commit: `Gera os marcos 4 a 10 da Escalada`.
 
-### Tarefa 5: Salvamento, marcos e teleporte com carregamento
+### Task 5 (Tarefa 5): Salvamento, marcos e teleporte com carregamento
 
 **Arquivos:**
 - Criar: `obby/ServerScriptService/RegrasSave.lua`, `testes/save.teste.luau`
@@ -258,7 +258,7 @@ As dicas são curtas, no tom das atuais, e descrevem o perigo do marco.
 - [ ] **Passo 6:** Rodar os testes (ok) e reler o diff do `Progresso.lua` conferindo os itens 1, 3 e 4 do Foco da revisão.
 - [ ] **Passo 7:** Commit: `Salva os marcos da Escalada e carrega a área antes do teleporte`.
 
-### Tarefa 6: Montar a subida no jogo
+### Task 6 (Tarefa 6): Montar a subida no jogo
 
 **Arquivos:**
 - Modificar: `obby/ServerScriptService/Construtor.lua` (nova `Construtor.criarBloco(nome: string) -> Model`, com `ModelStreamingMode.Atomic`, dentro de uma `Folder` `workspace.Escalada_Marcos`)
@@ -287,7 +287,7 @@ As dicas são curtas, no tom das atuais, e descrevem o perigo do marco.
 - [ ] **Passo 2:** Rodar `lune run testes/rodar` (ok). Conferir com `grep` que nada no projeto ainda usa os campos antigos (`Regioes`, `DegrausPor...`) fora dos arquivos da Tarefa 8.
 - [ ] **Passo 3:** Commit: `Monta a subida de 1 km a partir do gerador`.
 
-### Tarefa 7: Mecânicas no cliente e perigos móveis
+### Task 7 (Tarefa 7): Mecânicas no cliente e perigos móveis
 
 **Arquivos:**
 - Criar: `obby/StarterPlayerScripts/EscaladaCliente.client.lua`
@@ -326,7 +326,7 @@ As dicas são curtas, no tom das atuais, e descrevem o perigo do marco.
 - [ ] **Passo 5:** Conferir que `FisicaCliente` (`Gira`, `Flutua`, `ZonaFisica`, `Gelo`) usa `GetTagged` a cada quadro e aceita peças que somem. Em `mover`, limpar `bases[peca]` quando a peça sair, para não guardar peça destruída.
 - [ ] **Passo 6:** Commit: `Adiciona as mecânicas dos marcos e confirma perigos móveis no servidor`.
 
-### Tarefa 8: Clima, tela, câmera e paisagem com carregamento por partes
+### Task 8 (Tarefa 8): Clima, tela, câmera e paisagem com carregamento por partes
 
 **Arquivos:**
 - Modificar: `obby/StarterPlayerScripts/AmbienteCliente.client.lua`, `HudCliente.client.lua` e `Paisagem.client.lua`
@@ -351,7 +351,7 @@ As dicas são curtas, no tom das atuais, e descrevem o perigo do marco.
 - [ ] **Passo 4:** `grep -rn "Regioes\|DegrausPor\|RaioBase\|RaioTopo" obby --include=*.lua`. Esperado: nada fora do `INSTALAR.lua`. Rodar `lune run testes/rodar` (ok).
 - [ ] **Passo 5:** Commit: `Ajusta clima, tela e paisagem para os marcos da Escalada`.
 
-### Tarefa 9: Documentação e teste no Studio
+### Task 9 (Tarefa 9): Documentação e teste no Studio
 
 **Arquivos:**
 - Modificar: `obby/LEIA-ME.md` (seção da Escalada: marcos, como ajustar `ConfigEscalada`, como rodar `lune run testes/rodar`)
