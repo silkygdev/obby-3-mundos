@@ -45,6 +45,9 @@ local function teleportar(player, destino)
 	personagem:PivotTo(destino * CFrame.new(0, 4, 0))
 	-- Avisa o cliente (câmera) que o jogador chegou a um checkpoint.
 	player:SetAttribute("Chegada", (player:GetAttribute("Chegada") or 0) + 1)
+	if Progresso.aoTeleportar then
+		Progresso.aoTeleportar(player) -- o Poderes dá uns segundos de proteção
+	end
 end
 
 local function contarConcluidos(d)
@@ -125,6 +128,13 @@ end
 
 function Progresso.alturaAtual(player)
 	return pontoAtual(player).Position.Y
+end
+
+-- Altura do checkpoint 0 do mundo atual (ou do hub).
+function Progresso.alturaDoInicio(player)
+	local d = dados[player]
+	local parte = d and d.mundo and checkpoints[d.mundo][0]
+	return parte and parte.Position.Y or Config.Hub.Origem.Y
 end
 
 function Progresso.irParaHub(player)
@@ -209,8 +219,8 @@ local function tocouCheckpoint(player, mundo, indice)
 end
 
 -- LOJA E POWER-UPS -------------------------------------------------------------
-function Progresso.avisar(player, tipo)
-	aviso:FireClient(player, tipo)
+function Progresso.avisar(player, tipo, ...)
+	aviso:FireClient(player, tipo, ...)
 end
 
 -- Chave do mundo em que o jogador está, ou nil no hub.

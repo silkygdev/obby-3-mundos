@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Poderes = require(script.Parent:WaitForChild("Poderes"))
 local Progresso = require(script.Parent:WaitForChild("Progresso"))
 
 Players.RespawnTime = 1
@@ -79,7 +80,10 @@ while true do
 		local raiz = personagem and personagem:FindFirstChild("HumanoidRootPart")
 		local humanoide = personagem and personagem:FindFirstChildOfClass("Humanoid")
 		if raiz and humanoide and humanoide.Health > 0 then
-			if raiz.Position.Y < Progresso.alturaAtual(player) - Config.QuedaMaxima then
+			-- Quem foi sabotado cai até pousar (o Poderes vê onde).
+			local caiu = raiz.Position.Y < Progresso.alturaAtual(player) - Config.QuedaMaxima
+			if caiu and not Poderes.deixarCair(player, raiz) then
+				Poderes.aoCair(player)
 				-- Pode esperar a área carregar: não trava o laço dos outros.
 				task.spawn(Progresso.voltarAoCheckpoint, player)
 			end

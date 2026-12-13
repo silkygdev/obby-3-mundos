@@ -18,9 +18,11 @@ local function matar(humanoide, player)
 	if humanoide.Health <= 0 then
 		return
 	end
-	if not (player and Poderes.protege(player)) then
-		humanoide.Health = 0
+	-- Quem estava marcado por uma sabotagem perde um checkpoint.
+	if player then
+		Poderes.aoCair(player)
 	end
+	humanoide.Health = 0
 end
 
 local function preparar(peca)
