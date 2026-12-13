@@ -262,6 +262,8 @@ function efeitos.Banana(player, raiz, item)
 	local filtro = RaycastParams.new()
 	filtro.FilterType = Enum.RaycastFilterType.Exclude
 	filtro.FilterDescendantsInstances = { player.Character }
+	filtro.CollisionGroup = "Jogadores"
+	filtro.RespectCanCollide = true
 	local chao = workspace:Raycast(raiz.Position, Vector3.new(0, -8, 0), filtro)
 	if not chao then
 		return false, "Pise no chão para soltar a banana."
@@ -399,6 +401,10 @@ end
 -- queda no vazio.
 local filtroPouso = RaycastParams.new()
 filtroPouso.FilterType = Enum.RaycastFilterType.Exclude
+-- O grupo dos jogadores não colide com ele mesmo: assim o raio atravessa o
+-- corpo dos outros. Peças sem colisão (casca de banana) também não contam.
+filtroPouso.CollisionGroup = "Jogadores"
+filtroPouso.RespectCanCollide = true
 task.spawn(function()
 	while true do
 		task.wait(0.2)

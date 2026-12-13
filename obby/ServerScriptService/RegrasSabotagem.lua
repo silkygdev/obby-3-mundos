@@ -73,6 +73,22 @@ function RegrasSabotagem.entregaDeCompra(pedido, usos, itensRotacao)
 	return "moedas", MOEDAS_POR_USO * usos
 end
 
+-- Compra de Robux: só entrega com o save do jogador carregado e salvável.
+-- Senão o Roblox manda o recibo de novo depois. No Studio não há DataStore:
+-- basta estar carregado, para dar para testar.
+function RegrasSabotagem.respostaDoRecibo(estado)
+	if estado.carregado and (estado.podeSalvar or estado.studio) then
+		return "entregar"
+	end
+	return "esperar"
+end
+
+-- Moedas de checkpoint só para um índice além do maior já pago nesta volta
+-- pelo mundo: quem é derrubado e refaz o caminho não ganha de novo.
+function RegrasSabotagem.pagaCheckpoint(indice, pagoAte)
+	return indice > (pagoAte or 0)
+end
+
 -- O candidato mais perto dentro do alcance e de um cone de `angulo` graus à
 -- frente. Só usa .X/.Y/.Z, para funcionar com Vector3 e com tabelas.
 function RegrasSabotagem.alvoMaisProximo(origem, frente, candidatos, alcance, angulo)

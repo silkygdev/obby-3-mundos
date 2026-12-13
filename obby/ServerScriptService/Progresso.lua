@@ -4,11 +4,13 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local RegrasSave = require(script.Parent:WaitForChild("RegrasSave"))
+local RegrasSabotagem = require(script.Parent:WaitForChild("RegrasSabotagem"))
 
 local Progresso = {}
 
@@ -155,6 +157,7 @@ function Progresso.irParaMundo(player, mundo)
 	-- Quem já terminou o mundo recomeça do início.
 	if (d.melhor[mundo] or 0) >= totais[mundo] then
 		d.melhor[mundo] = 0
+		d.pagoAte[mundo] = 0
 	end
 	d.mundo = mundo
 	atualizarHud(player)
@@ -164,7 +167,7 @@ end
 function Progresso.salvar(player)
 	local d = dados[player]
 	if not d or not d.podeSalvar then
-		return
+		return false
 	end
 	local ok, erro = pcall(function()
 		loja:SetAsync(chave(player), RegrasSave.empacotar(d))
@@ -172,6 +175,17 @@ function Progresso.salvar(player)
 	if not ok then
 		warn("[Obby] Não consegui salvar " .. player.Name .. ":", erro)
 	end
+	return ok
+end
+
+-- Para as compras por Robux: o save já carregou? Dá para salvar?
+function Progresso.estadoDoSave(player)
+	local d = dados[player]
+	return {
+		carregado = d ~= nil,
+		podeSalvar = d ~= nil and d.podeSalvar == true,
+		studio = RunService:IsStudio(),
+	}
 end
 
 -- Se o checkpoint é a linha de um marco (100 m, 200 m...), guarda o recorde e
@@ -196,8 +210,11 @@ local function tocouCheckpoint(player, mundo, indice)
 	end
 	d.melhor[mundo] = indice
 	local final = indice == totais[mundo]
-	local ganho = Config.Loja.PorCheckpoint
-	if final then
+	-- Quem foi derrubado por sabotagem e refaz o caminho não ganha de novo.
+	local paga = RegrasSabotagem.pagaCheckpoint(indice, d.pagoAte[mundo])
+	d.pagoAte[mundo] = math.max(d.pagoAte[mundo] or 0, indice)
+	local ganho = paga and Config.Loja.PorCheckpoint or 0
+	if final and paga then
 		ganho += d.concluidos[mundo] and Config.Loja.PorMundoRepetido or Config.Loja.PorMundo
 		d.concluidos[mundo] = true
 	end
@@ -301,6 +318,7 @@ function Progresso.penalizar(player, novoIndice)
 	if novoIndice >= atual then
 		return
 	end
+	d.pagoAte[d.mundo] = math.max(d.pagoAte[d.mundo] or 0, atual)
 	d.melhor[d.mundo] = math.max(novoIndice, 0)
 	atualizarHud(player)
 	aviso:FireClient(player, "Voltou", d.mundo, d.melhor[d.mundo], 0)
@@ -364,6 +382,7 @@ function Progresso.entrou(player)
 	dados[player] = {
 		-- Se a leitura falhou, não salva, para não apagar o progresso antigo.
 		podeSalvar = carregou,
+		pagoAte = {}, -- [mundo] = maior checkpoint já pago nesta sessão
 		mundo = nil,
 		melhor = salvo.melhor or {},
 		concluidos = salvo.concluidos or {},

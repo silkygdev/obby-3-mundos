@@ -94,4 +94,16 @@ return {
 		t.igual(R.alvoMaisProximo(v(0, 0, 0), v(0, 0, -1), candidatos, 40, 60), nil)
 		t.igual(R.alvoMaisProximo(v(0, 0, 0), v(0, 0, -1), {}, 40, 60), nil)
 	end,
+	["recibo só é entregue com o save carregado e salvável"] = function(t)
+		t.igual(R.respostaDoRecibo({ carregado = false, podeSalvar = false }), "esperar")
+		t.igual(R.respostaDoRecibo({ carregado = true, podeSalvar = false }), "esperar")
+		t.igual(R.respostaDoRecibo({ carregado = true, podeSalvar = true }), "entregar")
+		t.igual(R.respostaDoRecibo({ carregado = true, podeSalvar = false, studio = true }), "entregar", "teste no Studio")
+		t.igual(R.respostaDoRecibo({ carregado = false, podeSalvar = false, studio = true }), "esperar")
+	end,
+	["checkpoint refeito depois de sabotagem não paga de novo"] = function(t)
+		t.igual(R.pagaCheckpoint(10, 9), true)
+		t.igual(R.pagaCheckpoint(10, 13), false, "já tinha passado do 13")
+		t.igual(R.pagaCheckpoint(14, 13), true)
+	end,
 }

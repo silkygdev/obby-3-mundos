@@ -228,6 +228,11 @@ MarketplaceService.ProcessReceipt = function(recibo)
 	if not usos or not player then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
+	-- Save ainda carregando (o Roblox reenvia o recibo assim que o jogador
+	-- entra) ou sem DataStore: espera, para não entregar só na memória.
+	if Regras.respostaDoRecibo(Progresso.estadoDoSave(player)) ~= "entregar" then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	local chave = "recibo_" .. recibo.PurchaseId
 	if temRecibos then
 		local ok, jaEntregue = pcall(function()
@@ -249,7 +254,7 @@ MarketplaceService.ProcessReceipt = function(recibo)
 		if entrou < b then
 			Progresso.darMoedas(player, (b - entrou) * MOEDAS_POR_USO)
 		end
-		Progresso.avisar(player, "Comprou", Catalogo.item(a).Nome, b)
+		Progresso.avisar(player, "Comprou", Catalogo.item(a).Nome, entrou)
 	else
 		Progresso.darMoedas(player, a)
 		Progresso.avisar(player, "CompraEmMoedas", a)

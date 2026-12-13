@@ -330,19 +330,24 @@ RunService:BindToRenderStep("ObbyInverter", Enum.RenderPriority.Input.Value + 12
 	end
 end)
 
+-- O controle do Humanoid freia o corpo na hora. Por isso, durante o
+-- empurrão, o personagem fica solto (PlatformStand) e voa de verdade.
+local VOO = 0.8 -- segundos soltos depois de tacada, bomba, gancho ou aura
+local soltoAte = 0
 local function empurrar(impulso, escorrega, duracao)
 	if not raiz then
 		return
 	end
+	local fim = os.clock() + (escorrega and (duracao or 1) or VOO)
+	soltoAte = math.max(soltoAte, fim)
+	humanoide.PlatformStand = true
 	raiz.AssemblyLinearVelocity += impulso
-	if escorrega then
-		humanoide.PlatformStand = true
-		task.delay(duracao or 1, function()
-			if humanoide then
-				humanoide.PlatformStand = false
-			end
-		end)
-	end
+	local este = humanoide
+	task.delay(soltoAte - os.clock(), function()
+		if este == humanoide and os.clock() >= soltoAte - 0.01 then
+			este.PlatformStand = false
+		end
+	end)
 end
 
 task.spawn(function()
