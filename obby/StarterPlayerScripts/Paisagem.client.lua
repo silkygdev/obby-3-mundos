@@ -389,53 +389,61 @@ local function ritmo(centro, modelo)
 	end
 end
 
-local function encosta(centro, camada)
-	local raio = camada.Size.Y / 2
-	local y = camada.Position.Y - centro.Position.Y
-	local altura = camada.Size.X
-	local tipo = camada:GetAttribute("Ambiente")
-	for i = 1, 16 do
-		local eixo = radial(centro, i * 22.5, raio, y)
-		if tipo == "Floresta" then
-			local topo = eixo * CFrame.new(0, altura / 2 - 0.9, -0.2)
-			oval("Musgo", topo, Vector3.new(10, 2.8, 2.1), i % 2 == 0 and grama or verde)
-			local h = sorte:NextNumber(3, 10)
-			local cipo = topo * CFrame.new(0, -h / 2, -0.25)
-			parte("Cipo", cipo, Vector3.new(0.23, h, 0.25), verde, material.Grass)
-			for j = 1, 3 do
-				local lado = (-1) ^ j
-				local folha = cipo * CFrame.new(0.38 * lado, h * (0.5 - j / 3), -0.18)
-				oval("Folha", folha * CFrame.Angles(0, 0, -0.67 * lado), Vector3.new(1.5, 0.72, 0.34), grama)
-			end
-		elseif tipo == "Vulcao" then
-			local veio = eixo * CFrame.Angles(0, 0, 0.09 * (-1) ^ i)
-			local lava = parte("VeioDeLava", veio, Vector3.new(1.35, altura, 0.7), cor("fa541c"), material.Neon)
-			if i % 5 == 0 then
-				faiscas(lava, ouro, 2, 0.75)
-				local luz = Instance.new("PointLight")
-				luz.Color = cor("ff8135")
-				luz.Brightness = 1.6
-				luz.Range = 15
-				luz.Parent = lava
-			end
-			parte("Basalto", eixo * CFrame.new(3.8, 0, 0.6) * CFrame.Angles(0, 0, -0.16),
-				Vector3.new(4.2, altura * 0.85, 2.4), cor("39344a"), material.Basalt)
-		else
-			local topo = eixo * CFrame.new(0, altura / 2 - 1, 0)
-			oval("Neve", topo, Vector3.new(11, 3.7, 2.5), neve)
-			oval("Geleira", topo * CFrame.new(0, -3, -0.3), Vector3.new(2.8, 9, 1.5), cor("98d5eb"), material.Ice)
+-- ESCALADA ---------------------------------------------------------------------
+-- A subida tem 1 km e carrega por partes: a paisagem de cada marco é montada
+-- quando o bloco dele chega ao aparelho e desmontada quando ele sai.
+local Metas = require(game:GetService("ReplicatedStorage"):WaitForChild("MetasEscalada"))
+
+-- Coluna no meio de cada marco e enfeites em volta: { material, cor, enfeite }.
+local ESTILO_MARCO = {
+	Floresta = { material.Ground, cor("6e5a41"), cor("32a66a") },
+	FlorestaAlta = { material.Wood, cor("5f4630"), cor("76bb60") },
+	Canion = { material.Sandstone, cor("b07a52"), cor("e0a36c") },
+	Vulcao = { material.Basalt, cor("30282c"), cor("fa541c") },
+	Templo = { material.Limestone, cor("cdb98a"), cor("f6b957") },
+	Geleira = { material.Glacier, cor("a9d6ee"), cor("deefff") },
+	Tempestade = { material.Slate, cor("4a5064"), cor("9aa6c4") },
+	Nuvens = { material.SmoothPlastic, cor("dfe9f7"), cor("ffffff") },
+	Aurora = { material.Glass, cor("27406b"), cor("47e7ed") },
+	Cume = { material.Marble, cor("b9a6d9"), cor("f778ae") },
+}
+local CINTILA = { Vulcao = true, Aurora = true, Cume = true }
+-- Peças que somem, caem ou se mexem não ganham apoio por baixo.
+local SEM_APOIO = { "Cai", "Ciclo", "Flutua", "Invisivel" }
+
+local function decorarMarco(centro, bloco)
+	local m = bloco:GetAttribute("Marco")
+	local estilo = ESTILO_MARCO[bloco:GetAttribute("Ambiente")] or ESTILO_MARCO.Floresta
+	local base = (m - 1) * Metas.ALTURA_MARCO
+	local altura = Metas.ALTURA_MARCO
+	parte("Coluna", centro * CFrame.new(0, base + altura / 2, 0) * vertical,
+		Vector3.new(altura, 30, 30), estilo[2], estilo[1], Enum.PartType.Cylinder)
+	for i = 1, 14 do
+		local lugar = radial(centro, i * 137, 15.5, base + altura * (i - 0.5) / 14)
+		local enfeite = oval("Enfeite", lugar, Vector3.new(9, sorte:NextNumber(6, 14), 3), estilo[3],
+			CINTILA[bloco:GetAttribute("Ambiente")] and material.Neon or material.SmoothPlastic)
+		enfeite.CastShadow = false
+	end
+	for _, peca in ipairs(bloco:GetChildren()) do
+		local apoia = peca:IsA("BasePart") and (peca.Name == "Degrau" or peca.Name == "Tronco" or peca.Name == "Gelo")
+		for _, tag in ipairs(SEM_APOIO) do
+			apoia = apoia and not peca:HasTag(tag)
+		end
+		if apoia then
+			parte("Sustentacao", peca.CFrame * CFrame.new(0, -1.6, 0),
+				Vector3.new(peca.Size.X * 0.8, 1.8, peca.Size.Z * 0.8), pedra, material.Rock)
 		end
 	end
 end
 
+local conexoes = {}
+
 local function escalada(centro, modelo)
-	local cfg = Config.Escalada
-	local alturaRegiao = cfg.Subida * cfg.DegrausPorRegiao
-	local topo = alturaRegiao * #cfg.Regioes
+	local topo = Metas.ALTURA_MARCO * Metas.TOTAL_MARCOS
 	local vale = modelo.Vale
 	local piso = vale.Position.Y + vale.Size.X / 2 - centro.Position.Y
 	local lago = centro * CFrame.new(0, piso, 0)
-	disco("LagoAlpino", lago, cfg.RaioBase * 3.5, 0.45, cor("3ebac5"), material.Glass)
+	disco("LagoAlpino", lago, 210, 0.45, cor("3ebac5"), material.Glass)
 	for i = 1, 38 do
 		local base = radial(lago, i * 137, sorte:NextNumber(110, 202), 0)
 		arvore(base, sorte:NextNumber(1.8, 4.2), verde:Lerp(grama, sorte:NextNumber()))
@@ -446,24 +454,43 @@ local function escalada(centro, modelo)
 		arvore(ilhaAlta, 2.2, i % 3 == 0 and rosa or verde)
 		cachoeira(ilhaAlta * CFrame.new(0, 0, 16), 7, ilhaAlta.Position.Y - vale.Position.Y)
 	end
-	for i = 1, 22 do
-		local posicao = radial(centro, i * 137, sorte:NextNumber(80, 165), topo - sorte:NextNumber(4, alturaRegiao))
+	-- Nuvens ao longe por toda a altura e cristais no cume.
+	for i = 1, 30 do
+		local posicao = radial(centro, i * 137, sorte:NextNumber(130, 190), topo * i / 30 - sorte:NextNumber(0, 60))
 		nuvem(posicao, sorte:NextNumber(1.2, 2.4))
 	end
 	picos(lago, 315, 18, cor("87afc6"))
 	cristais(centro * CFrame.new(0, topo, 0), 2.8, turquesa)
-	for _, peca in ipairs(modelo:GetChildren()) do
-		if peca.Name == "Rocha" and peca.Position.Y >= centro.Position.Y then
-			encosta(centro, peca)
-		elseif peca.Name == "Degrau" and not peca:HasTag("Flutua") then
-			parte("Sustentacao", peca.CFrame * CFrame.new(0.7, -1.85, 0) * CFrame.Angles(0, 0, -0.14),
-				Vector3.new(6.3, 2, 7), pedra, material.Rock)
-			-- No vulcão, a metade interna é sempre segura.
-			if peca.Material == material.Basalt then
-				parte("Guia", peca.CFrame * CFrame.new(1.8, 0.74, 3.8),
-					Vector3.new(3.3, 0.11, 0.32), branco, material.Neon)
-			end
+
+	-- Cada marco ganha a própria pasta de paisagem.
+	local raizPaisagem = paisagem
+	local porMarco = {}
+	local function chegou(bloco)
+		if porMarco[bloco] or not bloco:GetAttribute("Marco") then
+			return
 		end
+		local pasta = Instance.new("Folder")
+		pasta.Name = bloco.Name
+		porMarco[bloco] = pasta
+		local sorteAntes = sorte
+		paisagem, sorte = pasta, Random.new(100 + bloco:GetAttribute("Marco"))
+		decorarMarco(centro, bloco)
+		paisagem, sorte = raizPaisagem, sorteAntes
+		pasta.Parent = raizPaisagem
+	end
+	local marcos = workspace:WaitForChild("Escalada_Marcos")
+	table.insert(conexoes, marcos.ChildAdded:Connect(function(bloco)
+		-- O bloco chega inteiro (Atomic), mas espera um quadro por garantia.
+		task.defer(chegou, bloco)
+	end))
+	table.insert(conexoes, marcos.ChildRemoved:Connect(function(bloco)
+		if porMarco[bloco] then
+			porMarco[bloco]:Destroy()
+			porMarco[bloco] = nil
+		end
+	end))
+	for _, bloco in ipairs(marcos:GetChildren()) do
+		chegou(bloco)
 	end
 end
 
@@ -478,10 +505,16 @@ local function trocar()
 	end
 	local modelo = workspace:WaitForChild(mundo == "Hub" and "Hub" or "Mundo_" .. mundo)
 	-- O servidor cria o portal de saída depois da última plataforma.
-	modelo:WaitForChild(mundo == "Hub" and "Portal_Escalada" or "Portal_Hub")
+	-- Na Escalada o portal fica no topo, que carrega por partes: espera o vale.
+	local espera = mundo == "Hub" and "Portal_Escalada" or mundo == "Escalada" and "Vale" or "Portal_Hub"
+	modelo:WaitForChild(espera)
 	if mundo ~= (player:GetAttribute("Mundo") or "Hub") or atual == mundo then
 		return
 	end
+	for _, conexao in ipairs(conexoes) do
+		conexao:Disconnect()
+	end
+	table.clear(conexoes)
 	if paisagem then
 		paisagem:Destroy()
 	end

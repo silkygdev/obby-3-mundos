@@ -9,25 +9,28 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Metas = require(ReplicatedStorage:WaitForChild("MetasEscalada"))
 local player = Players.LocalPlayer
 
 -- CÂMERA -----------------------------------------------------------------------
--- Orienta a vista uma vez por viagem. A espiral começa no sentido oposto
--- ao dos percursos retos e muda de direção a cada checkpoint salvo.
+-- Orienta a vista uma vez por viagem, para a frente do checkpoint de chegada.
+-- O servidor teleporta só depois de carregar a área (StreamingEnabled) e
+-- avisa pelo atributo Chegada; o personagem chega olhando para a frente do
+-- checkpoint, então a câmera segue a direção dele.
+local orientarNaChegada = false
 player:GetAttributeChangedSignal("Mundo"):Connect(function()
-	local mundo = player:GetAttribute("Mundo")
-	local direcao = -Vector3.zAxis
-	if mundo == "Escalada" then
-		local montanha = workspace:WaitForChild("Mundo_Escalada")
-		local indice = player:GetAttribute("Checkpoint") or 0
-		local checkpoint = montanha:WaitForChild("Checkpoint_" .. indice)
-		if player:GetAttribute("Mundo") ~= mundo then
-			return
-		end
-		direcao = checkpoint.CFrame.LookVector
+	orientarNaChegada = true
+end)
+player:GetAttributeChangedSignal("Chegada"):Connect(function()
+	if not orientarNaChegada then
+		return
 	end
+	orientarNaChegada = false
+	local personagem = player.Character
+	local raiz = personagem and personagem:FindFirstChild("HumanoidRootPart")
 	local camera = workspace.CurrentCamera
-	if camera and camera.CameraType == Enum.CameraType.Custom then
+	if raiz and camera and camera.CameraType == Enum.CameraType.Custom then
+		local direcao = raiz.CFrame.LookVector
 		camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, direcao - Vector3.yAxis * 0.26)
 	end
 end)
@@ -70,10 +73,8 @@ local function ambienteAtual()
 	if not raiz then
 		return nil -- renascendo: mantém o clima atual
 	end
-	local cfg = Config.Escalada
 	local altura = raiz.Position.Y - Config.Mundos.Escalada.Origem.Y
-	local regiao = math.floor(altura / (cfg.DegrausPorRegiao * cfg.Subida)) + 1
-	return cfg.Regioes[math.clamp(regiao, 1, #cfg.Regioes)].Ambiente
+	return Config.Escalada.Marcos[Metas.faixaDaAltura(altura)].Ambiente
 end
 
 local function trocarAmbiente(nome)

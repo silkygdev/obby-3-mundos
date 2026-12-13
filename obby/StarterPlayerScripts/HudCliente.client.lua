@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local Metas = require(ReplicatedStorage:WaitForChild("MetasEscalada"))
 local player = Players.LocalPlayer
 
 local ORDEM_MUNDOS = { "Fisica", "Ritmo", "Escalada" }
@@ -249,8 +250,18 @@ local barra = novo("Frame", {
 }, { canto(UDim.new(1, 0)), preenchimento })
 barra.Parent = cartao
 
-local dica = texto("Dica", "Corpo", {
+-- Só na Escalada: altura atual e recorde, em metros.
+local altura = texto("Altura", "Corpo", {
 	LayoutOrder = 3,
+	FontFace = Tema.FonteForte,
+	Size = LINHA_INTEIRA,
+	AutomaticSize = ALTURA_AUTO,
+	Visible = false,
+})
+altura.Parent = cartao
+
+local dica = texto("Dica", "Corpo", {
+	LayoutOrder = 4,
 	TextColor3 = Tema.TextoSuave,
 	Size = LINHA_INTEIRA,
 	AutomaticSize = ALTURA_AUTO,
@@ -261,7 +272,7 @@ dica.Parent = cartao
 -- No hub: um cartãozinho por mundo, com o progresso salvo.
 local mundosHub = novo("Frame", {
 	Name = "Mundos",
-	LayoutOrder = 4,
+	LayoutOrder = 5,
 	Size = LINHA_INTEIRA,
 	AutomaticSize = ALTURA_AUTO,
 	BackgroundTransparency = 1,
@@ -548,6 +559,7 @@ local function desenhar()
 	barra.Visible = not noHub
 	mundosHub.Visible = noHub
 	batidas.Visible = mundo == "Ritmo"
+	altura.Visible = mundo == "Escalada"
 
 	if noHub then
 		desenharHub()
@@ -670,7 +682,11 @@ task.spawn(function()
 		end
 		local info = Config.Mundos[mundo]
 		local premio = string.format("+%d moedas", ganho or 0)
-		if tipo == "Concluido" and info then
+		if tipo == "Marco" and info then
+			-- Aqui `indice` é o marco: 1 = 100 metros.
+			local sub = (ganho or 0) > 0 and premio or "Recorde salvo"
+			mostrarAviso(string.format("Chegou a %d metros!", indice * 100), sub, info.Cor, 2.4)
+		elseif tipo == "Concluido" and info then
 			mostrarAviso("Mundo concluído!", info.Nome .. "  " .. premio, info.Cor, 2.8)
 		elseif tipo == "Checkpoint" then
 			local total = player:GetAttribute("TotalCheckpoints") or 0
@@ -678,4 +694,22 @@ task.spawn(function()
 			mostrarAviso("Checkpoint!", sub, Tema.Sucesso, 1.2)
 		end
 	end)
+end)
+
+-- ALTURA NA ESCALADA ------------------------------------------------------------
+-- Atualiza 4 vezes por segundo, pela posição do personagem.
+task.spawn(function()
+	local origem = Config.Mundos.Escalada.Origem
+	while true do
+		task.wait(0.25)
+		if player:GetAttribute("Mundo") == "Escalada" then
+			local personagem = player.Character
+			local raiz = personagem and personagem:FindFirstChild("HumanoidRootPart")
+			if raiz then
+				-- O centro do corpo fica uns 3 studs acima do chão.
+				local metros = Metas.metros(raiz.Position.Y - origem.Y - 3)
+				altura.Text = string.format("%d m  ·  Recorde %d m", metros, player:GetAttribute("Recorde_Escalada") or 0)
+			end
+		end
+	end
 end)
