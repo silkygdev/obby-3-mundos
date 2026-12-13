@@ -60,4 +60,33 @@ return {
 		t.igual(recorde, 1)
 		t.igual(ganho, 50)
 	end,
+	["empacotar guarda versão e recorde dentro de melhor"] = function(t)
+		local pacote = RegrasSave.empacotar({
+			melhor = { Escalada = 9 }, concluidos = {}, marcos = { Escalada = 4 }, moedas = 10, itens = {}, versaoEscalada = 2,
+		})
+		t.igual(pacote.melhor._versaoEscalada, 2)
+		t.igual(pacote.melhor._marcosEscalada, 4)
+		t.igual(pacote.marcos.Escalada, 4)
+		t.igual(pacote.versaoEscalada, 2)
+	end,
+	["servidor antigo que apaga os campos novos não zera a subida nova"] = function(t)
+		local pacote = RegrasSave.empacotar({
+			melhor = { Escalada = 9 }, concluidos = { Escalada = true }, marcos = { Escalada = 4 }, moedas = 10, itens = {}, versaoEscalada = 2,
+		})
+		-- O código antigo salva só melhor, concluidos, moedas e itens.
+		local regravado = { melhor = pacote.melhor, concluidos = pacote.concluidos, moedas = pacote.moedas, itens = pacote.itens }
+		local novo = RegrasSave.converter(regravado)
+		t.igual(novo.melhor.Escalada, 9, "progresso da subida nova")
+		t.igual(novo.concluidos.Escalada, true)
+		t.igual(novo.marcos.Escalada, 4, "recorde recuperado")
+		t.igual(novo.versaoEscalada, 2)
+		t.igual(novo.melhor._versaoEscalada, nil, "marcas internas saem de melhor")
+		t.igual(novo.melhor._marcosEscalada, nil)
+	end,
+	["recorde nunca baixa ao juntar as duas cópias"] = function(t)
+		local novo = RegrasSave.converter({
+			versaoEscalada = 2, marcos = { Escalada = 6 }, melhor = { _versaoEscalada = 2, _marcosEscalada = 3 },
+		})
+		t.igual(novo.marcos.Escalada, 6)
+	end,
 }

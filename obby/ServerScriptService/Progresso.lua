@@ -93,28 +93,29 @@ local function pontoAtual(player)
 	return CFrame.new(Config.Hub.Origem)
 end
 
--- [player] = true enquanto um teleporte espera a área carregar, ou "denovo"
--- se outro pedido chegou nesse meio tempo.
+-- [player] = true enquanto um teleporte espera a área carregar.
 local teleportando = {}
 
 -- Com StreamingEnabled, um checkpoint alto pode ainda não ter chegado ao
 -- aparelho do jogador: pede para carregar a área antes de levar ele até lá.
--- Pedidos repetidos (o laço de queda roda a cada 0,2 s) viram um só.
+-- Pedidos durante a espera (o laço de queda roda a cada 0,2 s, o renascer
+-- também chama) viram um só. Só carrega de novo se o destino mudou na espera,
+-- por exemplo por um portal ou um "Pular Trecho".
 function Progresso.voltarAoCheckpoint(player)
 	if teleportando[player] then
-		teleportando[player] = "denovo"
 		return
 	end
 	teleportando[player] = true
 	local ok, erro = pcall(function()
+		local pronto
 		repeat
-			teleportando[player] = true
 			local destino = pontoAtual(player)
 			pcall(player.RequestStreamAroundAsync, player, destino.Position, 5)
-			if player.Parent then
-				teleportar(player, pontoAtual(player)) -- o destino pode ter mudado
+			pronto = pontoAtual(player) == destino
+			if pronto and player.Parent then
+				teleportar(player, destino)
 			end
-		until teleportando[player] ~= "denovo"
+		until pronto
 	end)
 	teleportando[player] = nil
 	if not ok then
@@ -156,14 +157,7 @@ function Progresso.salvar(player)
 		return
 	end
 	local ok, erro = pcall(function()
-		loja:SetAsync(chave(player), {
-			melhor = d.melhor,
-			concluidos = d.concluidos,
-			marcos = d.marcos,
-			moedas = d.moedas,
-			itens = d.itens,
-			versaoEscalada = d.versaoEscalada,
-		})
+		loja:SetAsync(chave(player), RegrasSave.empacotar(d))
 	end)
 	if not ok then
 		warn("[Obby] Não consegui salvar " .. player.Name .. ":", erro)

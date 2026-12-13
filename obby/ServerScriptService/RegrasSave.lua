@@ -17,9 +17,26 @@ local function copiar(tabela)
 	return copia
 end
 
+-- Servidores que ainda rodam a versão antiga do jogo salvam só melhor,
+-- concluidos, moedas e itens. Por isso a versão e o recorde também vão dentro
+-- de `melhor` (que o código antigo regrava inteiro), com nomes que não são
+-- de mundo nenhum.
+local VERSAO_EM_MELHOR = "_versaoEscalada"
+local MARCOS_EM_MELHOR = "_marcosEscalada"
+
 function RegrasSave.converter(salvo)
 	local novo = copiar(salvo)
-	if (novo.versaoEscalada or 1) < VERSAO_ESCALADA then
+	local melhor = novo.melhor or {}
+	local versaoGuardada = melhor[VERSAO_EM_MELHOR]
+	local marcosGuardados = melhor[MARCOS_EM_MELHOR]
+	melhor[VERSAO_EM_MELHOR] = nil
+	melhor[MARCOS_EM_MELHOR] = nil
+	novo.versaoEscalada = math.max(novo.versaoEscalada or 1, versaoGuardada or 1)
+	if marcosGuardados then
+		novo.marcos = novo.marcos or {}
+		novo.marcos.Escalada = math.max(novo.marcos.Escalada or 0, marcosGuardados)
+	end
+	if novo.versaoEscalada < VERSAO_ESCALADA then
 		if novo.melhor then
 			novo.melhor.Escalada = nil
 		end
@@ -29,6 +46,21 @@ function RegrasSave.converter(salvo)
 		novo.versaoEscalada = VERSAO_ESCALADA
 	end
 	return novo
+end
+
+-- O que vai para o DataStore, com as cópias de segurança dentro de `melhor`.
+function RegrasSave.empacotar(d)
+	local melhor = copiar(d.melhor)
+	melhor[VERSAO_EM_MELHOR] = d.versaoEscalada
+	melhor[MARCOS_EM_MELHOR] = d.marcos and d.marcos.Escalada
+	return {
+		melhor = melhor,
+		concluidos = d.concluidos,
+		marcos = d.marcos,
+		moedas = d.moedas,
+		itens = d.itens,
+		versaoEscalada = d.versaoEscalada,
+	}
 end
 
 -- Recorde de marcos e moedas ao chegar a um checkpoint. `marco` é nil quando o
