@@ -676,8 +676,22 @@ end)
 task.spawn(function()
 	local eventoAviso = ReplicatedStorage:WaitForChild("Aviso")
 	eventoAviso.OnClientEvent:Connect(function(tipo, mundo, indice, ganho)
-		if tipo == "Escudo" then
-			mostrarAviso("O escudo salvou você!", "Saia do perigo", Tema.Atencao, 1.6)
+		-- Sabotagem e compras por Robux: (tipo, nomes ou valores).
+		if tipo == "Voltou" then
+			mostrarAviso("Você caiu!", string.format("Voltou ao checkpoint %d", indice or 0), Tema.Perigo, 2.2)
+			return
+		elseif tipo == "Bloqueado" then
+			-- Aqui `mundo` é quem atacou e `indice` é o item.
+			mostrarAviso("Seu escudo bloqueou!", string.format("%s tentou usar %s", tostring(mundo), tostring(indice)), Tema.Atencao, 1.8)
+			return
+		elseif tipo == "Bloqueou" then
+			mostrarAviso("Bloqueado!", string.format("%s estava com escudo", tostring(mundo)), Tema.Atencao, 1.4)
+			return
+		elseif tipo == "Comprou" then
+			mostrarAviso("Compra feita!", string.format("%s  +%d", tostring(mundo), indice or 0), Tema.Sucesso, 1.8)
+			return
+		elseif tipo == "CompraEmMoedas" then
+			mostrarAviso("Compra feita!", string.format("+%d moedas", mundo or 0), Tema.Sucesso, 1.8)
 			return
 		end
 		local info = Config.Mundos[mundo]

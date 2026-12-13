@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local fisica = Config.Fisica
 
@@ -121,7 +120,7 @@ end
 -- VENTO ------------------------------------------------------------------------
 local rajadaAntes
 
-local function atualizarVento(agora, vento, chao, dt, firme)
+local function atualizarVento(agora, vento, chao, dt)
 	local ciclo = agora % (fisica.VentoCalmo + fisica.VentoLigado)
 	local rajada = ciclo >= fisica.VentoCalmo
 
@@ -142,7 +141,7 @@ local function atualizarVento(agora, vento, chao, dt, firme)
 		else
 			texto, tipo = "Calmaria: pule!", "Calmo"
 		end
-		if rajada and not firme then
+		if rajada then
 			local intensidade = chao and fisica.VentoNoChao or 1
 			raiz.CFrame += Vector3.new(vento * intensidade * dt, 0, 0)
 		end
@@ -167,13 +166,10 @@ RunService.PreSimulation:Connect(function(dt)
 
 	antiGravidade.Force = Vector3.new(0, raiz.AssemblyMass * workspace.Gravity * (1 - gravidade), 0)
 	moverPlataformas(agora, chao)
-	local firme = Catalogo.ativo(player, "PassoFirme") -- power-up da loja
-	atualizarVento(agora, vento, chao, dt, firme)
+	atualizarVento(agora, vento, chao, dt)
 
 	-- No ar, mantém o estado: quem pula do gelo continua deslizando.
-	if firme then
-		noGelo = false
-	elseif chao then
+	if chao then
 		local gelo = CollectionService:HasTag(chao, "Gelo")
 		if gelo and not noGelo then
 			local v = raiz.AssemblyLinearVelocity

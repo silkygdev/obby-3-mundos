@@ -16,6 +16,7 @@ local Tema, novo, canto = Interface.Tema, Interface.novo, Interface.canto
 local contorno, texto = Interface.contorno, Interface.texto
 
 local ALTURA_CARTAO = 178
+local ALTURA_ROBUX = 46 -- linha extra dos botões de Robux nos itens da rotação
 local ESPACO = 10
 
 -- JANELA -----------------------------------------------------------------------
@@ -139,13 +140,17 @@ local function secao(nome, ordem)
 	return titulo, grade, layout
 end
 
-local tituloOfertas, gradeOfertas, layoutOfertas = secao("Ofertas", 1)
-local tituloNormais, gradeNormais, layoutNormais = secao("Normais", 3)
+local tituloFixos, gradeFixos, layoutFixos = secao("Fixos", 1)
+local tituloOfertas, gradeOfertas, layoutOfertas = secao("Ofertas", 3)
+local tituloSempre, gradeSempre, layoutSempre = secao("Sempre", 5)
+tituloFixos.Text = "Fixos: seus para sempre"
 tituloOfertas.TextColor3 = Tema.Atencao
-tituloNormais.Text = "Sempre disponíveis"
+tituloSempre.Text = "Sempre à venda"
+
+local robux = Config.Loja.Robux
 
 -- CARTÕES ----------------------------------------------------------------------
-local cartoes = {} -- [Id] = { Quadro, Estoque, Selo, Botao, Contorno }
+local cartoes = {} -- [Id] = { Quadro, Estoque, Selo, Botao, Contorno, Um, Tres }
 
 local function criarCartao(ordem, item)
 	local estoque = texto("Estoque", 14, false, {
@@ -175,6 +180,27 @@ local function criarCartao(ordem, item)
 		Text = "",
 	}, { canto(10) })
 	local borda = contorno(item.Cor, 2)
+
+	-- Itens da rotação também saem por Robux: 1 uso ou 3 usos.
+	local um, tres
+	if item.Tipo == "Rotacao" then
+		local function botaoRobux(nome, x, textoBotao)
+			return novo("TextButton", {
+				Name = nome,
+				AnchorPoint = Vector2.new(x, 1),
+				Position = UDim2.new(x, x == 0 and 10 or -10, 1, -56),
+				Size = UDim2.new(0.5, -15, 0, 36),
+				BackgroundColor3 = Tema.Botao,
+				BorderSizePixel = 0,
+				FontFace = Tema.FonteForte,
+				TextColor3 = Tema.Texto,
+				TextSize = 15,
+				Text = textoBotao,
+			}, { canto(10) })
+		end
+		um = botaoRobux("Um", 0, robux.PrecoUm .. " R$ · 1 uso")
+		tres = botaoRobux("Tres", 1, robux.PrecoTres .. " R$ · 3 usos")
+	end
 
 	local quadro = novo("Frame", {
 		Name = "Cartao_" .. item.Id,
@@ -213,7 +239,11 @@ local function criarCartao(ordem, item)
 		}),
 		botao,
 	})
-	cartoes[item.Id] = { Quadro = quadro, Estoque = estoque, Selo = selo, Botao = botao, Contorno = borda }
+	if um then
+		um.Parent = quadro
+		tres.Parent = quadro
+	end
+	cartoes[item.Id] = { Quadro = quadro, Estoque = estoque, Selo = selo, Botao = botao, Contorno = borda, Um = um, Tres = tres }
 end
 
 for ordem, item in ipairs(Config.Loja.Itens) do
@@ -224,50 +254,75 @@ end
 local function aplicarComposicao()
 	local largura = janela.AbsoluteSize.X
 	local colunas = largura >= 680 and 3 or largura >= 440 and 2 or 1
-	local celula = UDim2.new(1 / colunas, -math.ceil(ESPACO * (colunas - 1) / colunas), 0, ALTURA_CARTAO)
+	local function celula(altura)
+		return UDim2.new(1 / colunas, -math.ceil(ESPACO * (colunas - 1) / colunas), 0, altura)
+	end
 
-	local ofertas = math.min(Config.Loja.OfertasPorVez, #Config.Loja.Itens)
+	local ofertas = math.min(Config.Loja.OfertasPorVez, #Catalogo.doTipo("Rotacao"))
 	for _, grupo in ipairs({
-		{ gradeOfertas, layoutOfertas, ofertas },
-		{ gradeNormais, layoutNormais, #Config.Loja.Itens - ofertas },
+		{ gradeFixos, layoutFixos, #Catalogo.doTipo("Fixo"), ALTURA_CARTAO },
+		{ gradeOfertas, layoutOfertas, ofertas, ALTURA_CARTAO + ALTURA_ROBUX },
+		{ gradeSempre, layoutSempre, #Catalogo.doTipo("Sempre"), ALTURA_CARTAO },
 	}) do
 		local linhas = math.ceil(grupo[3] / colunas)
-		grupo[2].CellSize = celula
-		grupo[1].Size = UDim2.new(1, 0, 0, linhas * (ALTURA_CARTAO + ESPACO))
+		grupo[2].CellSize = celula(grupo[4])
+		grupo[1].Size = UDim2.new(1, 0, 0, linhas * (grupo[4] + ESPACO))
 	end
 end
 janela:GetPropertyChangedSignal("AbsoluteSize"):Connect(aplicarComposicao)
 
 -- PREÇOS -----------------------------------------------------------------------
-local precos = {} -- [Id] = preço que está na tela
+local precos = {} -- [Id] = preço em moedas que está na tela
+
+local function pintar(botao, pode)
+	botao.BackgroundColor3 = pode and Tema.Sucesso or Tema.Botao
+	botao.TextColor3 = pode and Tema.Painel or Tema.TextoSuave
+end
 
 local function atualizar()
 	local moedas = player:GetAttribute("Moedas") or 0
 	saldo.Text = moedas .. (moedas == 1 and " moeda" or " moedas")
+	local temProdutos = robux.Produtos.Um ~= 0 and robux.Produtos.Tres ~= 0
 
 	for id, cartao in pairs(cartoes) do
 		local item = Catalogo.item(id)
-		local preco, desconto = Catalogo.preco(id)
-		local tem = player:GetAttribute("Item_" .. id) or 0
-		precos[id] = preco
-
-		cartao.Quadro.Parent = desconto > 0 and gradeOfertas or gradeNormais
-		cartao.Selo.Visible = desconto > 0
-		cartao.Selo.Text = "-" .. desconto .. "%"
-		cartao.Contorno.Transparency = desconto > 0 and 0 or 0.65
-		cartao.Estoque.Text = "Você tem " .. tem
-
 		local botao = cartao.Botao
-		local cheio = tem >= Config.Loja.MaximoPorItem
-		local pode = not cheio and moedas >= preco
-		botao.BackgroundColor3 = pode and Tema.Sucesso or Tema.Botao
-		botao.TextColor3 = pode and Tema.Painel or Tema.TextoSuave
-		if cheio then
-			botao.Text = "Estoque cheio"
-		elseif desconto > 0 then
-			botao.Text = string.format("<s>%d</s>  %d moedas", item.Preco, preco)
+		cartao.Selo.Visible = false
+
+		if item.Tipo == "Fixo" then
+			cartao.Quadro.Parent = gradeFixos
+			local seu = player:GetAttribute("Passe_" .. id) == true
+			local aVenda = (robux.Passes[id] or 0) ~= 0
+			cartao.Estoque.Text = seu and "Seu para sempre" or ("Espera de " .. item.Espera .. " s entre usos")
+			cartao.Contorno.Transparency = seu and 0 or 0.65
+			pintar(botao, not seu and aVenda)
+			botao.Text = seu and "Seu" or (aVenda and (item.Robux .. " R$") or "Em breve")
 		else
-			botao.Text = preco .. " moedas"
+			local preco, desconto = Catalogo.preco(id)
+			local tem = player:GetAttribute("Item_" .. id) or 0
+			precos[id] = preco
+			if item.Tipo == "Rotacao" then
+				-- Fora da vitrine, o cartão some até a próxima troca.
+				cartao.Quadro.Parent = Catalogo.aVenda(id) and gradeOfertas or nil
+				cartao.Um.Visible = temProdutos
+				cartao.Tres.Visible = temProdutos
+			else
+				cartao.Quadro.Parent = gradeSempre
+			end
+			cartao.Selo.Visible = desconto > 0
+			cartao.Selo.Text = "-" .. desconto .. "%"
+			cartao.Contorno.Transparency = desconto > 0 and 0 or 0.65
+			cartao.Estoque.Text = "Você tem " .. tem
+
+			local cheio = tem >= Config.Loja.MaximoPorItem
+			pintar(botao, not cheio and moedas >= preco)
+			if cheio then
+				botao.Text = "Estoque cheio"
+			elseif desconto > 0 then
+				botao.Text = string.format("<s>%d</s>  %d moedas", item.Preco, preco)
+			else
+				botao.Text = preco .. " moedas"
+			end
 		end
 	end
 end
@@ -323,7 +378,7 @@ local function abrir()
 	if tela.Enabled or player:GetAttribute("Mundo") then
 		return
 	end
-	dizer("Ganhe moedas nos checkpoints e ao terminar cada mundo.", Tema.TextoSuave)
+	dizer("Ganhe moedas nos checkpoints e ao terminar cada mundo. No hub ninguém sabota ninguém.", Tema.TextoSuave)
 	atualizar()
 	lista.CanvasPosition = Vector2.zero
 	tela.Enabled = true
@@ -366,16 +421,49 @@ local function comprar(id)
 	atualizar()
 end
 
-for id, cartao in pairs(cartoes) do
-	cartao.Botao.Activated:Connect(function()
-		comprar(id)
+-- Robux: o servidor abre a janela de compra do Roblox.
+local pedirRobux = ReplicatedStorage:WaitForChild("PedirCompraRobux")
+local function comprarComRobux(id, usos)
+	if comprando then
+		return
+	end
+	comprando = true
+	local chegou, deuCerto, frase = pcall(function()
+		return pedirRobux:InvokeServer(id, usos)
 	end)
+	comprando = false
+	if not chegou then
+		dizer("Sem resposta do servidor. Tente de novo.", Tema.Perigo)
+	elseif deuCerto then
+		dizer("Confirme a compra na janela do Roblox.", Tema.TextoSuave)
+	else
+		dizer(frase, Tema.Perigo)
+	end
+end
+
+for id, cartao in pairs(cartoes) do
+	local item = Catalogo.item(id)
+	cartao.Botao.Activated:Connect(function()
+		if item.Tipo == "Fixo" then
+			comprarComRobux(id)
+		else
+			comprar(id)
+		end
+	end)
+	if cartao.Um then
+		cartao.Um.Activated:Connect(function()
+			comprarComRobux(id, 1)
+		end)
+		cartao.Tres.Activated:Connect(function()
+			comprarComRobux(id, 3)
+		end)
+	end
 end
 
 player.AttributeChanged:Connect(function(nome)
 	if nome == "Mundo" then
 		fechar()
-	elseif tela.Enabled and (nome == "Moedas" or string.sub(nome, 1, 5) == "Item_") then
+	elseif tela.Enabled and (nome == "Moedas" or string.sub(nome, 1, 5) == "Item_" or string.sub(nome, 1, 6) == "Passe_") then
 		atualizar()
 	end
 end)
