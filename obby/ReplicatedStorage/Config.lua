@@ -65,20 +65,7 @@ Config.Ritmo = {
 }
 
 -- MUNDO 3: ESCALADA --------------------------------------------------------
-Config.Escalada = {
-	DegrausPorRegiao = 20,
-	DegrausPorCheckpoint = 5,
-	Subida = 3, -- altura entre um degrau e o próximo
-	Distancia = 13, -- distância entre os centros dos degraus
-	RaioBase = 60,
-	RaioTopo = 34,
-	-- De baixo para cima. Os nomes também escolhem o ambiente, logo abaixo.
-	Regioes = {
-		{ Ambiente = "Floresta", Dica = "Floresta: suba com calma, há checkpoint a cada 5 pulos." },
-		{ Ambiente = "Vulcao", Dica = "Vulcão: a parte laranja mata. Pouse do lado da montanha." },
-		{ Ambiente = "Nuvens", Dica = "Nuvens: elas sobem e descem. Pule quando a próxima baixar." },
-	},
-}
+Config.Escalada = require(script.Parent:WaitForChild("ConfigEscalada"))
 
 -- AMBIENTES (luz, cor do ar e música opcional) -----------------------------
 Config.Ambientes = {
@@ -89,6 +76,13 @@ Config.Ambientes = {
 	Floresta = { Hora = 10, Brilho = 2.5, Luz = Color3.fromRGB(120, 140, 120), Ar = Color3.fromRGB(190, 225, 200), Densidade = 0.25, Musica = "" },
 	Vulcao = { Hora = 17.65, Brilho = 2, Luz = Color3.fromRGB(170, 128, 119), Ar = Color3.fromRGB(245, 141, 93), Densidade = 0.37, Musica = "" },
 	Nuvens = { Hora = 13, Brilho = 2.1, Luz = Color3.fromRGB(145, 157, 181), Ar = Color3.fromRGB(213, 232, 255), Densidade = 0.29, Musica = "" },
+	FlorestaAlta = { Hora = 11, Brilho = 2.4, Luz = Color3.fromRGB(116, 146, 118), Ar = Color3.fromRGB(176, 222, 190), Densidade = 0.27, Musica = "" },
+	Canion = { Hora = 15.5, Brilho = 2.4, Luz = Color3.fromRGB(168, 138, 112), Ar = Color3.fromRGB(240, 196, 150), Densidade = 0.3, Musica = "" },
+	Templo = { Hora = 16.5, Brilho = 2.1, Luz = Color3.fromRGB(150, 132, 108), Ar = Color3.fromRGB(226, 200, 150), Densidade = 0.31, Musica = "" },
+	Geleira = { Hora = 9, Brilho = 2.6, Luz = Color3.fromRGB(150, 170, 196), Ar = Color3.fromRGB(205, 232, 255), Densidade = 0.3, Musica = "" },
+	Tempestade = { Hora = 14, Brilho = 1.5, Luz = Color3.fromRGB(110, 118, 140), Ar = Color3.fromRGB(140, 150, 175), Densidade = 0.4, Musica = "" },
+	Aurora = { Hora = 22, Brilho = 1.3, Luz = Color3.fromRGB(110, 140, 170), Ar = Color3.fromRGB(110, 200, 190), Densidade = 0.3, Musica = "" },
+	Cume = { Hora = 18.3, Brilho = 1.8, Luz = Color3.fromRGB(150, 130, 170), Ar = Color3.fromRGB(200, 170, 240), Densidade = 0.22, Musica = "" },
 }
 
 -- LOJA DE POWER-UPS --------------------------------------------------------
@@ -97,6 +91,7 @@ Config.Loja = {
 	PorCheckpoint = 10,
 	PorMundo = 100, -- bônus ao terminar um mundo pela primeira vez
 	PorMundoRepetido = 40, -- bônus ao terminar de novo
+	PorMarco = 50, -- Escalada: cada 100 m alcançados pela primeira vez
 	MaximoPorItem = 9, -- quantos de cada power-up dá para guardar
 
 	RotacaoHoras = 12, -- de quanto em quanto tempo as ofertas trocam
