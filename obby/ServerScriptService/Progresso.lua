@@ -8,10 +8,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local RegrasSave = require(script.Parent:WaitForChild("RegrasSave"))
 
 local Progresso = {}
 
--- [player] = { podeSalvar, mundo, melhor = {}, concluidos = {}, moedas, itens = {} }
+-- [player] = { podeSalvar, mundo, melhor = {}, concluidos = {}, marcos = {}, moedas, itens = {} }
 local dados = {}
 local checkpoints = {} -- [mundo][indice] = Part
 local totais = {} -- [mundo] = índice do último checkpoint
@@ -42,6 +43,8 @@ local function teleportar(player, destino)
 	raiz.AssemblyLinearVelocity = Vector3.zero
 	raiz.AssemblyAngularVelocity = Vector3.zero
 	personagem:PivotTo(destino * CFrame.new(0, 4, 0))
+	-- Avisa o cliente (câmera) que o jogador chegou a um checkpoint.
+	player:SetAttribute("Chegada", (player:GetAttribute("Chegada") or 0) + 1)
 end
 
 local function contarConcluidos(d)
@@ -67,6 +70,7 @@ local function atualizarHud(player)
 		player:SetAttribute("Total_" .. mundo, totais[mundo] or 0)
 		player:SetAttribute("Concluido_" .. mundo, d.concluidos[mundo] == true)
 	end
+	player:SetAttribute("Recorde_Escalada", (d.marcos.Escalada or 0) * 100) -- em metros
 	player:SetAttribute("Moedas", d.moedas)
 	for _, item in ipairs(Config.Loja.Itens) do
 		player:SetAttribute("Item_" .. item.Id, d.itens[item.Id] or 0)
@@ -89,8 +93,33 @@ local function pontoAtual(player)
 	return CFrame.new(Config.Hub.Origem)
 end
 
+-- [player] = true enquanto um teleporte espera a área carregar, ou "denovo"
+-- se outro pedido chegou nesse meio tempo.
+local teleportando = {}
+
+-- Com StreamingEnabled, um checkpoint alto pode ainda não ter chegado ao
+-- aparelho do jogador: pede para carregar a área antes de levar ele até lá.
+-- Pedidos repetidos (o laço de queda roda a cada 0,2 s) viram um só.
 function Progresso.voltarAoCheckpoint(player)
-	teleportar(player, pontoAtual(player))
+	if teleportando[player] then
+		teleportando[player] = "denovo"
+		return
+	end
+	teleportando[player] = true
+	local ok, erro = pcall(function()
+		repeat
+			teleportando[player] = true
+			local destino = pontoAtual(player)
+			pcall(player.RequestStreamAroundAsync, player, destino.Position, 5)
+			if player.Parent then
+				teleportar(player, pontoAtual(player)) -- o destino pode ter mudado
+			end
+		until teleportando[player] ~= "denovo"
+	end)
+	teleportando[player] = nil
+	if not ok then
+		warn("[Obby] Não consegui levar " .. player.Name .. " ao checkpoint:", erro)
+	end
 end
 
 function Progresso.alturaAtual(player)
@@ -130,13 +159,29 @@ function Progresso.salvar(player)
 		loja:SetAsync(chave(player), {
 			melhor = d.melhor,
 			concluidos = d.concluidos,
+			marcos = d.marcos,
 			moedas = d.moedas,
 			itens = d.itens,
+			versaoEscalada = d.versaoEscalada,
 		})
 	end)
 	if not ok then
 		warn("[Obby] Não consegui salvar " .. player.Name .. ":", erro)
 	end
+end
+
+-- Se o checkpoint é a linha de um marco (100 m, 200 m...), guarda o recorde e
+-- devolve o marco novo e as moedas dele. Marco já alcançado não dá nada.
+local function alcancouMarco(player, mundo, indice)
+	local d = dados[player]
+	local parte = checkpoints[mundo] and checkpoints[mundo][indice]
+	local marco = parte and parte:GetAttribute("Marco")
+	local recorde, ganho = RegrasSave.premioDeMarco(d.marcos[mundo] or 0, marco, Config.Loja.PorMarco, Catalogo.ativo(player, "Dobro"))
+	if recorde == (d.marcos[mundo] or 0) then
+		return nil, 0
+	end
+	d.marcos[mundo] = recorde
+	return recorde, ganho
 end
 
 local function tocouCheckpoint(player, mundo, indice)
@@ -155,11 +200,19 @@ local function tocouCheckpoint(player, mundo, indice)
 	if Catalogo.ativo(player, "Dobro") then
 		ganho *= 2
 	end
-	d.moedas += ganho
-	-- O HudCliente monta o texto: (tipo, mundo, índice do checkpoint, moedas).
-	aviso:FireClient(player, final and "Concluido" or "Checkpoint", mundo, indice, ganho)
-	atualizarHud(player)
+	local marco, premio = alcancouMarco(player, mundo, indice)
+	d.moedas += ganho + premio
+	-- O HudCliente monta o texto: (tipo, mundo, índice ou marco, moedas).
 	if final then
+		aviso:FireClient(player, "Concluido", mundo, indice, ganho + premio)
+	elseif marco then
+		aviso:FireClient(player, "Marco", mundo, marco, ganho + premio)
+	else
+		aviso:FireClient(player, "Checkpoint", mundo, indice, ganho)
+	end
+	atualizarHud(player)
+	-- Salva logo ao terminar ou bater um recorde, para não perder se o servidor cair.
+	if final or marco then
 		task.spawn(Progresso.salvar, player)
 	end
 end
@@ -211,7 +264,15 @@ end
 -- Leva ao próximo checkpoint, sem dar moedas por ele.
 function Progresso.pularTrecho(player)
 	local d = dados[player]
-	d.melhor[d.mundo] = (d.melhor[d.mundo] or 0) + 1
+	local mundo = d.mundo
+	d.melhor[mundo] = (d.melhor[mundo] or 0) + 1
+	-- Pular para a linha de um marco também conta o marco.
+	local marco, premio = alcancouMarco(player, mundo, d.melhor[mundo])
+	if marco then
+		d.moedas += premio
+		aviso:FireClient(player, "Marco", mundo, marco, premio)
+		task.spawn(Progresso.salvar, player)
+	end
 	atualizarHud(player)
 	Progresso.voltarAoCheckpoint(player)
 end
@@ -268,13 +329,16 @@ function Progresso.entrou(player)
 		return -- saiu enquanto carregava
 	end
 
-	salvo = salvo or {}
+	-- Saves de antes da Escalada de 1 km recomeçam a Escalada (RegrasSave).
+	salvo = RegrasSave.converter(salvo or {})
 	dados[player] = {
 		-- Se a leitura falhou, não salva, para não apagar o progresso antigo.
 		podeSalvar = carregou,
 		mundo = nil,
 		melhor = salvo.melhor or {},
 		concluidos = salvo.concluidos or {},
+		marcos = salvo.marcos or {},
+		versaoEscalada = salvo.versaoEscalada,
 		moedas = salvo.moedas or Config.Loja.MoedasIniciais,
 		itens = salvo.itens or {},
 	}
@@ -284,6 +348,7 @@ end
 function Progresso.saiu(player)
 	Progresso.salvar(player)
 	dados[player] = nil
+	teleportando[player] = nil
 end
 
 return Progresso

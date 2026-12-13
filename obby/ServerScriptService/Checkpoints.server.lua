@@ -80,7 +80,8 @@ while true do
 		local humanoide = personagem and personagem:FindFirstChildOfClass("Humanoid")
 		if raiz and humanoide and humanoide.Health > 0 then
 			if raiz.Position.Y < Progresso.alturaAtual(player) - Config.QuedaMaxima then
-				Progresso.voltarAoCheckpoint(player)
+				-- Pode esperar a área carregar: não trava o laço dos outros.
+				task.spawn(Progresso.voltarAoCheckpoint, player)
 			end
 		end
 	end
