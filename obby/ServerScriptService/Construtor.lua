@@ -42,6 +42,23 @@ function Construtor.criarPeca(pai, props, tag)
 	return peca
 end
 
+-- Mundos que seguem em -Z: cada peça recebe o atributo Trecho,
+-- o índice do último checkpoint antes dela. A sabotagem usa isso para saber
+-- em que trecho o jogador caiu. pontos = { [indice] = Part do checkpoint }.
+function Construtor.marcarTrechosPorZ(mundo, pontos)
+	for _, peca in ipairs(mundo:GetDescendants()) do
+		if peca:IsA("BasePart") then
+			local trecho = 0
+			for indice, ponto in pairs(pontos) do
+				if indice > trecho and peca.Position.Z <= ponto.Position.Z + 0.01 then
+					trecho = indice
+				end
+			end
+			peca:SetAttribute("Trecho", trecho)
+		end
+	end
+end
+
 -- Peça só de enfeite: não colide, não toca, não aparece em raycast.
 function Construtor.criarEnfeite(pai, props)
 	local peca = Construtor.criarPeca(pai, props)

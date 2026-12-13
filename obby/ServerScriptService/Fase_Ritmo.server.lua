@@ -28,9 +28,11 @@ local function proximoLugar(vao, comprimento)
 	return origem + Vector3.new(0, altura, centroZ)
 end
 
+local pontos = {} -- [indice] = checkpoint, para marcar os trechos no fim
 local function checkpoint(indice, dica)
 	local lugar = proximoLugar(indice == 0 and 0 or VAO, 12)
-	return Construtor.criarCheckpoint(mundo, CFrame.new(lugar), Vector3.new(16, 1, 12), MUNDO, indice, dica)
+	pontos[indice] = Construtor.criarCheckpoint(mundo, CFrame.new(lugar), Vector3.new(16, 1, 12), MUNDO, indice, dica)
+	return pontos[indice]
 end
 
 for numero, fase in ipairs(Config.Ritmo.Fases) do
@@ -51,3 +53,5 @@ end
 
 local chegada = checkpoint(#Config.Ritmo.Fases, "Você tem ritmo!")
 Construtor.criarPortal(mundo, chegada.CFrame * CFrame.new(0, 5.5, -4), "Hub", Config.Mundos[MUNDO].Cor, "Voltar ao hub")
+
+Construtor.marcarTrechosPorZ(mundo, pontos)

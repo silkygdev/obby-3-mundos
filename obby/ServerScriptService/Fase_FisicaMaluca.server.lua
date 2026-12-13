@@ -24,9 +24,11 @@ local function proximoLugar(vao, comprimento, lado, subida)
 	return origem + Vector3.new(lado or 0, altura, centroZ)
 end
 
+local pontos = {} -- [indice] = checkpoint, para marcar os trechos no fim
 local function checkpoint(indice, dica)
 	local lugar = proximoLugar(indice == 0 and 0 or 5, 12)
-	return Construtor.criarCheckpoint(mundo, CFrame.new(lugar), Vector3.new(16, 1, 12), MUNDO, indice, dica)
+	pontos[indice] = Construtor.criarCheckpoint(mundo, CFrame.new(lugar), Vector3.new(16, 1, 12), MUNDO, indice, dica)
+	return pontos[indice]
 end
 
 -- Área invisível entre duas posições Z, onde uma regra vale.
@@ -147,3 +149,5 @@ frente -= 7 -- com os 5 do checkpoint, completa os mesmos 12 studs de vão
 -- CHEGADA ----------------------------------------------------------------------
 local chegada = checkpoint(4, "Você dominou a Física Maluca!")
 Construtor.criarPortal(mundo, chegada.CFrame * CFrame.new(0, 5.5, -4), "Hub", Config.Mundos[MUNDO].Cor, "Voltar ao hub")
+
+Construtor.marcarTrechosPorZ(mundo, pontos)

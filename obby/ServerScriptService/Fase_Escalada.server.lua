@@ -115,7 +115,8 @@ end
 local indice = 0
 for _, p in ipairs(subida.base) do
 	if p.tipo == "Checkpoint" then
-		Construtor.criarCheckpoint(mundo, lugar(p), Vector3.new(p.sx, p.sy, p.sz), MUNDO, 0, cfg.Marcos[1].Dica)
+		local inicio = Construtor.criarCheckpoint(mundo, lugar(p), Vector3.new(p.sx, p.sy, p.sz), MUNDO, 0, cfg.Marcos[1].Dica)
+		inicio:SetAttribute("Trecho", 0)
 	end
 end
 
@@ -149,9 +150,14 @@ for m, marco in ipairs(subida.marcos) do
 				checkpoint:SetAttribute("Marco", marcoDaLinha)
 				Construtor.criarPlaca(checkpoint, string.format("%d m", marcoDaLinha * 100), 6)
 			end
+			checkpoint:SetAttribute("Trecho", indice)
 			chegada = checkpoint
 		else
-			criarPeca(bloco, p, cfg.Marcos[m].Ambiente)
+			-- O trecho é o do último checkpoint antes da peça (sabotagem).
+			local peca = criarPeca(bloco, p, cfg.Marcos[m].Ambiente)
+			if peca.CanCollide then
+				peca:SetAttribute("Trecho", indice)
+			end
 		end
 	end
 end
