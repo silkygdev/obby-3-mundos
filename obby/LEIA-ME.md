@@ -7,7 +7,7 @@ Um hub com três portais: **Física Maluca**, **Ritmo** e **Escalada**. O mapa i
 1. Instale o [Roblox Studio](https://create.roblox.com/) e crie um jogo novo com o modelo **Baseplate**.
 2. Abra a **Barra de Comandos** (Command Bar). Se ela não estiver visível, vá na aba **Script** e clique em **Comando**.
 3. Abra `INSTALAR.lua`, copie tudo, cole na Barra de Comandos (a barra na parte de baixo da tela) e aperte **Ctrl+Enter**, ou clique em **Correr**.
-4. Confira se os 20 scripts da tabela abaixo estão instalados.
+4. Confira se os 25 scripts da tabela abaixo estão instalados.
 5. Aperte **Play**. O mapa só aparece durante o jogo.
 
 Você pode apagar o `Baseplate` e o `SpawnLocation` que vieram no modelo.
@@ -18,10 +18,10 @@ Crie cada script à mão, com o nome abaixo (sem `.server.lua` e `.client.lua`),
 
 | Onde criar | Tipo | Nomes |
 |---|---|---|
-| ReplicatedStorage | ModuleScript | `Config`, `Catalogo`, `Interface` |
-| ServerScriptService | ModuleScript | `Progresso`, `Construtor`, `Poderes` |
+| ReplicatedStorage | ModuleScript | `Config`, `ConfigEscalada`, `MetasEscalada`, `Catalogo`, `Interface` |
+| ServerScriptService | ModuleScript | `Progresso`, `Construtor`, `Poderes`, `TrechosEscalada`, `RegrasSave` |
 | ServerScriptService | Script | `Checkpoints`, `Hazards`, `Portais`, `Fase_FisicaMaluca`, `Fase_Ritmo`, `Fase_Escalada`, `Loja` |
-| StarterPlayer > StarterPlayerScripts | LocalScript | `FisicaCliente`, `RitmoCliente`, `AmbienteCliente`, `Paisagem`, `HudCliente`, `LojaCliente`, `PoderesCliente` |
+| StarterPlayer > StarterPlayerScripts | LocalScript | `FisicaCliente`, `RitmoCliente`, `AmbienteCliente`, `Paisagem`, `HudCliente`, `LojaCliente`, `PoderesCliente`, `EscaladaCliente` |
 
 ## Colocar música no mundo Ritmo
 
@@ -59,12 +59,26 @@ Tudo fica em `Config`:
 | Vento mais fraco | `Fisica.VentoForca` menor |
 | Barras mais lentas | `Fisica.GiroVelocidade` menor |
 | Ritmo mais fácil | `Ritmo.BPM` menor, ou mais `1` nos padrões |
-| Mais checkpoints na montanha | `Escalada.DegrausPorCheckpoint` menor |
 | Outro clima | cores e hora em `Ambientes` |
 
 O script `Paisagem` desenha a vegetação, as ilhas e os efeitos do mundo que o jogador está visitando. As peças decorativas ficam na pasta local `Workspace.Paisagem` durante a partida e são recriadas ao trocar de mundo.
 
 Para criar uma fase nova de ritmo, copie um bloco de `Ritmo.Fases` e mude os padrões. Peças que você fizer à mão também funcionam: coloque a tag `Kill` em uma e ela mata quem encostar.
+
+## Escalada de 1 km
+
+A Escalada sobe 1 km em 10 marcos, um a cada 100 m. Cada marco tem um clima e uma mecânica: escada, treliças, bordas, lava, barras que giram, gelo, vento, nuvens, plataformas invisíveis e, no cume, tudo junto.
+
+- **Marcos:** ao chegar a 100, 200... 1.000 m aparece "Chegou a N metros!". O recorde fica salvo para sempre, e cada marco dá `Loja.PorMarco` moedas só na primeira vez.
+- **Ajustar:** os números de cada marco ficam em `ConfigEscalada`: largura das plataformas, maior vão, subida por pulo, checkpoints, velocidade das peças, vento, esteira e trampolim. Mudar a `Semente` sorteia outro desenho com as mesmas regras.
+- **Carregamento por partes:** cada marco é um bloco (`Workspace.Escalada_Marcos.Marco_N`) que só carrega perto do jogador. O servidor carrega a área antes de teleportar.
+- **Testes:** as contas (alcance do pulo, todo salto possível, salvamento) rodam sem o Studio. Com o [Lune](https://github.com/lune-org/lune) instalado, rode na pasta do repositório:
+
+```
+lune run testes/rodar
+```
+
+Os testes também rodam sozinhos no GitHub (aba Actions, "Testar") em toda branch que não é a `main`.
 
 ## Mudar o visual da interface
 
@@ -80,7 +94,12 @@ Cores, fontes e tamanhos de texto ficam na tabela `Tema`, no começo do `HudClie
 - [ ] Giro: a barra leva você junto.
 - [ ] Ritmo: as plataformas piscam e somem na batida. Com dois jogadores de teste, somem juntas.
 - [ ] Com dois jogadores de teste, um atravessa o outro e ninguém empurra ninguém.
-- [ ] Escalada: luz e cores mudam ao entrar no vulcão e nas nuvens.
+- [ ] Escalada: a luz muda a cada 100 m e a tela mostra a altura e o recorde.
+- [ ] Escalada: ao chegar a 100 m aparece "Chegou a 100 metros!", com moedas na primeira vez.
+- [ ] Escalada: sair e voltar leva ao último checkpoint, e o recorde continua.
+- [ ] Escalada: "Pular Trecho" logo antes de um marco também conta o marco.
+- [ ] Escalada: encostar na barra que gira mata; com Escudo, não.
+- [ ] Escalada (Device Simulator de celular): voltar a um checkpoint alto não deixa você cair no vazio.
 - [ ] HUD no hub: os três mundos aparecem com "Novo", "x de y" ou "Concluído".
 - [ ] HUD num mundo: a barra enche a cada checkpoint e o aviso "Checkpoint!" aparece e some.
 - [ ] Voltar ao hub: funciona pelo botão, pela tecla **H** e pelo **Y** do controle.
